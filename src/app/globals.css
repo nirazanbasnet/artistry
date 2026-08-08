@@ -1,26 +1,377 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Rebind `dark:` away from `prefers-color-scheme`.
+   ---------------------------------------------------------------------------
+   Tailwind v4's stock `dark:` is the OS media query, so a visitor with dark
+   mode enabled would get shadcn's dark treatments bleeding into the salon and
+   Kids storefronts — both of which are light by design, not by default.
+   Here `dark:` means "inside Blingg", which is the only dark surface in the
+   app, so the dark styling shadcn already ships lands exactly where it helps
+   and nowhere else. There is no `.dark` class anywhere in this project. */
+@custom-variant dark (&:where([data-brand="blingg"], [data-brand="blingg"] *));
+
+/* ==========================================================================
+   ARTISTRY — Design tokens (tweakcn-style single source of truth)
+   --------------------------------------------------------------------------
+   One app, three storefronts. `:root` carries the salon palette; the
+   `[data-brand="…"]` blocks below re-declare THE SAME variable names for
+   Blingg and Artistry Kids Wear. Because the bridge below is `@theme inline`
+   — it re-exports `var(--x)` rather than baking a literal — a descendant
+   override cascades and every shared component re-skins itself for free.
+
+   Using plain `@theme` here would freeze the salon values at build time and
+   the brand scopes would silently do nothing. Keep the `inline`.
+
+   Components never hardcode a hex, a px radius or an easing. To re-skin a
+   storefront, edit its block alone. Every colour pairing below has been
+   checked against WCAG AA (4.5:1); see .claude/rules/design-tokens.md.
+
+   The salon block is also selectable as `[data-brand="salon"]`, and every
+   brand block below re-declares the FULL set — including the font and radius
+   it would otherwise be happy to inherit. That matters because the scopes
+   nest: the cross-brand `<Discover>` band drops a Blingg card inside the
+   Kids page, and a token Blingg does not re-declare leaks in from Kids.
+   Adding a token to one block means adding it to all three.
+   ========================================================================== */
+
+:root,
+[data-brand="salon"] {
+  /* ---- Surfaces --------------------------------------------------------- */
+  --background: oklch(0.9778 0.0079 73.74); /* #fbf7f2 warm ivory */
+  --foreground: oklch(0.2565 0.0167 50.69); /* #2a211c espresso — 14.8:1 */
+
+  --card: oklch(0.995 0.0034 67.78); /* #fffdfb */
+  --card-foreground: oklch(0.2565 0.0167 50.69);
+
+  --popover: oklch(0.995 0.0034 67.78);
+  --popover-foreground: oklch(0.2565 0.0167 50.69);
+
+  /* Alternating section wash */
+  --muted: oklch(0.9436 0.0159 73.68); /* #f3ebe1 sand */
+  --muted-foreground: oklch(0.4864 0.0251 55.72); /* #6b5c52 — 6.0:1 */
+
+  /* ---- Brand ------------------------------------------------------------ */
+  /* Muted rose, deepened one step from the reference tint so it clears AA in
+     every direction it is actually used: as text on ivory, on the sand
+     `--muted` wash and on `--accent`, and as a fill behind white. The
+     lighter #9e5c63 passed on ivory but failed at 4.27 on sand, which is
+     where half the eyebrows and links sit. */
+  --primary: oklch(0.5316 0.0876 13.69); /* #98565d — 5.2 bg · 4.7 muted · 5.5 white-on */
+  --primary-foreground: oklch(1 0 0);
+  --primary-hover: oklch(0.4632 0.0769 13.66); /* #7e464c */
+
+  /* Ink — the dark pill buttons and the footer band */
+  --secondary: oklch(0.2565 0.0167 50.69); /* #2a211c */
+  --secondary-foreground: oklch(0.9778 0.0079 73.74);
+  /* De-emphasised text on the inverted footer band. A real token rather
+     than `opacity-70` on the foreground: opacity silently drops contrast
+     below AA, and did, on all three footers. */
+  --secondary-muted: oklch(0.7549 0.0198 62.36); /* #b9ada3 — 7.2:1 on ink */
+
+  --accent: oklch(0.9564 0.0127 63.92); /* #f7efe8 highlighted rows */
+  --accent-foreground: oklch(0.2565 0.0167 50.69);
+
+  --destructive: oklch(0.4976 0.1394 23.66); /* #a33a3a */
+  --destructive-foreground: oklch(1 0 0);
+
+  /* ---- Decorative accents ----------------------------------------------- */
+  /* Graphics only — icon fills, rules, collage tints. Never behind type. */
+  --brand-a: oklch(0.7439 0.0554 52.8); /* #c9a38c clay */
+  --brand-b: oklch(0.6733 0.0325 134.5); /* #8e9b87 sage */
+  --brand-c: oklch(0.728 0.138 89.73); /* #c9a227 gold — rating stars */
+
+  /* ---- Lines & inputs --------------------------------------------------- */
+  --border: oklch(0.9047 0.0178 73.06); /* #e7ded3 */
+  --input: oklch(0.9047 0.0178 73.06);
+  --ring: oklch(0.5316 0.0876 13.69);
+  /* Eyebrows and captions. Dark enough to clear AA on the sand `--muted`
+     wash too, not just on `--background`. */
+  --subtle: oklch(0.5052 0.0346 73.45); /* #71624f — 5.5:1 on bg, 5.0:1 on muted */
+
+  /* ---- Typography ------------------------------------------------------- */
+  --font-display-family: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-body-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  /* High-contrast serifs open up at display sizes; pull them back in. */
+  --tracking-display: -0.025em;
+
+  /* ---- Radius ----------------------------------------------------------- */
+  --radius: 1rem;
+  --radius-pill: 9999px;
+
+  /* ---- Elevation -------------------------------------------------------- */
+  --shadow-card: 0 1px 2px 0 oklch(0.2565 0.0167 50.69 / 0.04),
+    0 10px 30px -14px oklch(0.2565 0.0167 50.69 / 0.16);
+  --shadow-float: 0 14px 38px -10px oklch(0.2565 0.0167 50.69 / 0.2);
+  --shadow-bar: 0 1px 0 0 oklch(0.9047 0.0178 73.06);
+
+  /* ---- Layout rhythm ---------------------------------------------------- */
+  --container: 1200px;
+  --container-narrow: 880px;
+  --gutter: 1.5rem;
+
+  /* ---- Motion ----------------------------------------------------------- */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 180ms;
+  --duration-base: 320ms;
+  --duration-slow: 640ms;
 }
 
+/* --------------------------------------------------------------------------
+   BLINGG — jewellery. Gallery-dark, champagne gold, hairline rules, tight
+   radii and wide display tracking. Gold clears AA at 8.1:1 both directions.
+   -------------------------------------------------------------------------- */
+[data-brand="blingg"] {
+  --background: oklch(0.1573 0.004 345.79); /* #0e0c0d obsidian */
+  --foreground: oklch(0.9365 0.0165 79.35); /* #f0e9de bone — 16.2:1 */
+
+  --card: oklch(0.1957 0.0062 337.89); /* #171416 */
+  --card-foreground: oklch(0.9365 0.0165 79.35);
+
+  --popover: oklch(0.1957 0.0062 337.89);
+  --popover-foreground: oklch(0.9365 0.0165 79.35);
+
+  --muted: oklch(0.2275 0.0072 345.96); /* #1f1b1d */
+  --muted-foreground: oklch(0.7116 0.0136 56.17); /* #a9a09a — 7.6:1 */
+
+  --primary: oklch(0.728 0.138 89.73); /* #c9a227 champagne gold */
+  --primary-foreground: oklch(0.1573 0.004 345.79);
+  --primary-hover: oklch(0.7892 0.1394 90.72); /* #dcb63f */
+
+  --secondary: oklch(0.9365 0.0165 79.35); /* bone — inverted pill */
+  --secondary-foreground: oklch(0.1573 0.004 345.79);
+  --secondary-muted: oklch(0.4593 0.0129 76.5); /* #5c5750 — 5.9:1 on bone */
+
+  --accent: oklch(0.2458 0.0085 351.58); /* #241f21 */
+  --accent-foreground: oklch(0.9365 0.0165 79.35);
+
+  --destructive: oklch(0.6672 0.1466 21.82); /* #e06b6b — lifted for dark */
+  --destructive-foreground: oklch(0.1573 0.004 345.79);
+
+  --brand-a: oklch(0.8708 0.0662 88.97); /* #e6d3a3 champagne */
+  --brand-b: oklch(0.6805 0.0748 44.93); /* #c08a72 rose gold */
+  --brand-c: oklch(0.728 0.138 89.73); /* #c9a227 gold */
+
+  --border: oklch(0.2842 0.0095 355.53); /* #2e282a hairline */
+  --input: oklch(0.2842 0.0095 355.53);
+  --ring: oklch(0.728 0.138 89.73);
+  --subtle: oklch(0.6428 0.014 56.13); /* #948b85 — 5.8:1 on bg, 5.5:1 on card */
+
+  /* Re-declared, not inherited — see the nesting note above. */
+  --font-display-family: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-body-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: 0.08em; /* wide, engraved */
+  --radius: 0.375rem;
+
+  /* Dark surfaces do not read cast shadows — depth comes from a gold hairline
+     and a faint bloom instead. */
+  --shadow-card: 0 0 0 1px oklch(0.2842 0.0095 355.53);
+  --shadow-float: 0 0 0 1px oklch(0.728 0.138 89.73 / 0.35),
+    0 18px 46px -16px oklch(0 0 0 / 0.8);
+  --shadow-bar: 0 1px 0 0 oklch(0.2842 0.0095 355.53);
+}
+
+/* --------------------------------------------------------------------------
+   ARTISTRY KIDS WEAR — butter cream, chunky radii, playful accents.
+   Bright coral/sky/sun are decorative; `--primary` is the darkened coral so
+   `bg-primary text-primary-foreground` still clears AA (4.8:1).
+   -------------------------------------------------------------------------- */
+[data-brand="kids"] {
+  --background: oklch(0.9939 0.0082 91.48); /* #fffdf7 butter */
+  --foreground: oklch(0.2773 0.014 67.2); /* #2d2721 — 14.5:1 */
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2773 0.014 67.2);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2773 0.014 67.2);
+
+  --muted: oklch(0.9715 0.0242 77.46); /* #fff4e4 */
+  --muted-foreground: oklch(0.5341 0.035 71.75); /* #7a6a57 — 5.1:1 */
+
+  /* Deep coral. Same story as the salon rose — nudged down so it also holds
+     on the butter `--muted` and `--accent` washes, not just on white. */
+  --primary: oklch(0.5524 0.1594 33.2); /* #bd452d — 5.1 bg · 4.8 muted · 5.2 white-on */
+  --primary-foreground: oklch(1 0 0);
+  --primary-hover: oklch(0.5043 0.1476 32.92); /* #a83b26 */
+
+  /* Deepened from #3d7e93: at the lighter value white cleared AA by a hair
+     (4.6:1) and left no headroom at all for a muted variant on the footer. */
+  --secondary: oklch(0.4694 0.0655 226.55); /* #2f6273 — white is 6.7:1 */
+  --secondary-foreground: oklch(1 0 0);
+  --secondary-muted: oklch(0.8984 0.0215 223.02); /* #cfe1e8 — 5.0:1 */
+
+  --accent: oklch(0.9617 0.031 75.22); /* #fff0dc */
+  --accent-foreground: oklch(0.2773 0.014 67.2);
+
+  --destructive: oklch(0.5433 0.174 29.7); /* #c0392b */
+  --destructive-foreground: oklch(1 0 0);
+
+  --brand-a: oklch(0.7056 0.1582 33.25); /* #f2765c coral */
+  --brand-b: oklch(0.7296 0.0758 220.6); /* #6fb3c9 sky */
+  --brand-c: oklch(0.8341 0.141 85.43); /* #f2c14e sun */
+
+  --border: oklch(0.9187 0.0307 76.96); /* #f0e2ce */
+  --input: oklch(0.9187 0.0307 76.96);
+  --ring: oklch(0.5524 0.1594 33.2);
+  --subtle: oklch(0.5109 0.0414 73.48); /* #75634c — 5.7:1 on bg, 5.3:1 on muted */
+
+  --font-display-family: var(--font-baloo), ui-rounded, ui-sans-serif, sans-serif;
+  --font-body-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.01em;
+  --radius: 1.75rem;
+
+  --shadow-card: 0 2px 0 0 oklch(0.9187 0.0307 76.96),
+    0 12px 28px -16px oklch(0.2773 0.014 67.2 / 0.24);
+  --shadow-float: 0 16px 34px -12px oklch(0.2773 0.014 67.2 / 0.26);
+  --shadow-bar: 0 1px 0 0 oklch(0.9187 0.0307 76.96);
+}
+
+/* --------------------------------------------------------------------------
+   Token -> utility bridge. Generates bg-*, text-*, border-*, rounded-*,
+   shadow-*, font-*, ease-*, tracking-* utilities from the variables above.
+   -------------------------------------------------------------------------- */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-muted: var(--secondary-muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-subtle: var(--subtle);
+
+  --color-brand-a: var(--brand-a);
+  --color-brand-b: var(--brand-b);
+  --color-brand-c: var(--brand-c);
+
+  --font-display: var(--font-display-family);
+  --font-sans: var(--font-body-family);
+
+  --tracking-display: var(--tracking-display);
+
+  --radius-sm: calc(var(--radius) * 0.375);
+  --radius-md: calc(var(--radius) * 0.625);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.75);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+  --shadow-bar: var(--shadow-bar);
+
+  --ease-out-soft: var(--ease-out-soft);
+  --ease-in-out-soft: var(--ease-in-out-soft);
+
+  --spacing-container: var(--container);
+  --spacing-container-narrow: var(--container-narrow);
+  --spacing-gutter: var(--gutter);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body-family);
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* The brand wrapper repaints its own ground so the dark Blingg surface does
+     not leave the salon ivory showing through on over-scroll. */
+  [data-brand] {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display-family);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Visible focus everywhere, in the brand's own ring colour. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* --------------------------------------------------------------------------
+   Layout helpers — declared once so no section re-invents a max-width.
+   -------------------------------------------------------------------------- */
+@utility container-page {
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@utility container-narrow {
+  width: 100%;
+  max-width: calc(var(--container-narrow) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* The reference's dotted price leader: name … price. */
+@utility leader {
+  flex: 1 1 auto;
+  align-self: end;
+  margin-bottom: 0.3em;
+  border-bottom: 1px dotted var(--border);
 }
