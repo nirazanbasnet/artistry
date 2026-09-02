@@ -78,6 +78,13 @@ async function placeOrder(page: import("@playwright/test").Page, email: string) 
 test("sends the salon and the customer an email, with the right payload", async ({
   page,
 }) => {
+  // The direct and redirected modes are mutually exclusive by definition, so
+  // each test asserts the one it is describing.
+  test.skip(
+    Boolean(process.env.EMAIL_REDIRECT_TO),
+    "Describes direct delivery; unset EMAIL_REDIRECT_TO to run it.",
+  );
+
   const db = serviceClient();
   const customer = "ishani@example.com";
   const { reference, product } = await placeOrder(page, customer);
@@ -116,6 +123,52 @@ test("sends the salon and the customer an email, with the right payload", async 
     .eq("reference", reference)
     .single();
 
+  expect(order!.email_sent_at).not.toBeNull();
+  expect(order!.email_error).toBeNull();
+
+  await db.from("orders").delete().eq("reference", reference);
+});
+
+test("redirects both emails to one inbox while no domain is verified", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.EMAIL_REDIRECT_TO,
+    "Only meaningful when EMAIL_REDIRECT_TO is set, as it is without a domain.",
+  );
+
+  const inbox = process.env.EMAIL_REDIRECT_TO!;
+  const db = serviceClient();
+  const customer = "someone-who-must-not-be-emailed@example.com";
+  const { reference } = await placeOrder(page, customer);
+
+  await expect.poll(() => mail.received.length, { timeout: 15_000 }).toBe(2);
+
+  // Nothing reaches the real customer: Resend would refuse it from the shared
+  // sandbox sender, and that refusal is the whole reason this mode exists.
+  for (const message of mail.received) {
+    expect(message.to).toEqual([inbox]);
+    expect(message.to).not.toContain(customer);
+  }
+
+  // But which message was for whom is still legible at a glance.
+  const forCustomer = mail.received.find((m) => m.subject.includes(customer))!;
+  const forSalon = mail.received.find((m) => m.subject.includes(siteConfig.email))!;
+
+  expect(forCustomer, "the customer's copy is not identifiable").toBeTruthy();
+  expect(forSalon, "the salon's copy is not identifiable").toBeTruthy();
+  expect(forCustomer.text).toContain("Redirected");
+  expect(forCustomer.text).toContain(customer);
+  // The order content still has to survive the wrapper intact.
+  expect(forCustomer.text).toMatch(/have not been charged/i);
+
+  const { data: order } = await db
+    .from("orders")
+    .select("email_sent_at, email_error")
+    .eq("reference", reference)
+    .single();
+
+  // The point of redirecting rather than letting it fail.
   expect(order!.email_sent_at).not.toBeNull();
   expect(order!.email_error).toBeNull();
 

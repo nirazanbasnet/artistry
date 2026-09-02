@@ -32,8 +32,34 @@ export function salonInbox(): string {
 }
 
 function sender(): string {
-  // Must be a verified domain in Resend, or every send is rejected.
+  /**
+   * Defaults to Resend's shared sandbox sender, which needs no domain.
+   *
+   * The trade is that Resend will only deliver from it to the address that
+   * owns the API key. Set `EMAIL_REDIRECT_TO` alongside it, or every message
+   * to a real customer is rejected. Replace both with a verified domain when
+   * there is one.
+   */
   return process.env.EMAIL_FROM ?? `${siteConfig.name} <onboarding@resend.dev>`;
+}
+
+/**
+ * Where mail actually goes while there is no verified sending domain.
+ *
+ * `onboarding@resend.dev` may only deliver to the Resend account owner, so
+ * without this every order would try to email a real customer and be refused —
+ * an `email_error` on each order and no confirmation sent.
+ *
+ * Rather than let that fail, every message is redirected to one inbox with its
+ * intended recipient stated in the subject and at the top of the body, so the
+ * two emails an order produces are both visible and impossible to mistake for
+ * live mail. This is the ordinary staging mail-catch pattern.
+ *
+ * Unset it the moment a domain is verified; nothing else has to change.
+ */
+function redirectTo(): string | null {
+  const value = process.env.EMAIL_REDIRECT_TO?.trim();
+  return value ? value : null;
 }
 
 /**
@@ -60,6 +86,16 @@ export async function sendEmail(email: Email): Promise<SendResult> {
     return { ok: true, skipped: true };
   }
 
+  const intended = Array.isArray(email.to) ? email.to : [email.to];
+  const override = redirectTo();
+
+  // Say who it was for, in the subject and in the body. A redirected message
+  // that looks like the real thing is worse than one that fails.
+  const subject = override ? `[to: ${intended.join(", ")}] ${email.subject}` : email.subject;
+  const text = override
+    ? `[Redirected. This was addressed to ${intended.join(", ")} and was sent here because no sending domain is verified yet.]\n\n${email.text}`
+    : email.text;
+
   try {
     const response = await fetch(endpoint(), {
       method: "POST",
@@ -69,9 +105,9 @@ export async function sendEmail(email: Email): Promise<SendResult> {
       },
       body: JSON.stringify({
         from: sender(),
-        to: Array.isArray(email.to) ? email.to : [email.to],
-        subject: email.subject,
-        text: email.text,
+        to: override ? [override] : intended,
+        subject,
+        text,
         ...(email.replyTo ? { reply_to: email.replyTo } : {}),
       }),
     });

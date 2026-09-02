@@ -112,6 +112,28 @@ rolls the whole order back and there is no window where an order exists with no
 items. `tests/e2e/orders.spec.ts` tampers with the cart in localStorage and
 asserts the stored total is the catalog's.
 
+## Email without a sending domain
+
+Resend will not send from an arbitrary address. Until a domain is verified, the
+app runs in a redirected mode:
+
+| Variable | Value |
+| --- | --- |
+| `EMAIL_FROM` | `Artistry <onboarding@resend.dev>` (Resend's shared sender; needs no domain) |
+| `EMAIL_REDIRECT_TO` | the email address that owns the Resend account |
+
+`onboarding@resend.dev` may only deliver to the account owner, so without the
+redirect every order would try to email a real customer, be refused, and land
+an `email_error` on the row with no confirmation sent. Instead both messages go
+to the one permitted inbox, each with its intended recipient in the subject and
+a line at the top of the body saying why it was redirected. `reply_to` is still
+the customer, so the salon replies from its own client and the customer hears
+back exactly as the checkout promises.
+
+**Delete `EMAIL_REDIRECT_TO` the moment a domain is verified**, and point
+`EMAIL_FROM` at it. Nothing else changes. `tests/e2e/email.spec.ts` covers both
+modes and skips whichever one the environment is not in.
+
 ## Security posture
 
 - **Every** table in `public` has RLS enabled.
