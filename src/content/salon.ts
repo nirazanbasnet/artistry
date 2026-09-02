@@ -26,7 +26,7 @@ export const hero = {
   ],
   aside: {
     title: "Walk in, or plan ahead",
-    body: "Cuts and threading take walk-ins. Colour, keratin and bridal work need a slot — tell us roughly when suits and we will confirm within a few hours.",
+    body: "Cuts and threading take walk-ins. Colour, keratin and bridal work need a slot. Tell us roughly when suits and we will confirm within a few hours.",
   },
 };
 
@@ -37,7 +37,7 @@ export const pillars = {
   description:
     "Four rooms, one standard. Every treatment starts with a conversation about what your hair and skin can actually take.",
   footnote:
-    "Our team trains twice a year — in Kathmandu, Delhi and Bangkok — so the techniques on this menu stay current.",
+    "Our team trains twice a year, in Kathmandu, Delhi and Bangkok, so the techniques on this menu stay current.",
 };
 
 export const proof = {
@@ -98,7 +98,7 @@ export const faqSection = {
   eyebrow: "Good to know",
   title: "Everything you",
   titleAccent: "might wonder",
-  description: "Still unsure about something? Call the salon — someone picks up.",
+  description: "Still unsure about something? Call the salon. Someone picks up.",
   action: { label: "Ask us directly", href: `/#${sectionIds.contact}` },
 };
 
@@ -107,7 +107,7 @@ export const contact = {
   title: "Reach out,",
   titleAccent: "stay polished",
   description:
-    "Questions about a service, a product order or a bridal date — send them here and we will come back to you the same day.",
+    "Questions about a service, a product order or a bridal date. Send them here and we will come back to you the same day.",
   form: {
     title: "Get in touch",
     submit: "Send message",
@@ -119,5 +119,5 @@ export const discover = {
   title: "Two more ways",
   titleAccent: "to leave happy",
   description:
-    "The salon is only part of it. Blingg sits at the front counter and Artistry Kids Wear is upstairs — both order online, both collect in store.",
+    "The salon is only part of it. Blingg sits at the front counter and Artistry Kids Wear is upstairs. Both order online, both collect in store.",
 };

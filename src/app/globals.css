@@ -37,72 +37,81 @@
 :root,
 [data-brand="salon"] {
   /* ---- Surfaces --------------------------------------------------------- */
-  --background: oklch(0.9778 0.0079 73.74); /* #fbf7f2 warm ivory */
-  --foreground: oklch(0.2565 0.0167 50.69); /* #2a211c espresso — 14.8:1 */
+  /* Chalk, not cream. The warm ivory this replaced (#fbf7f2 over sand
+     #f3ebe1, with a muted rose on top) is the exact palette family a
+     generated page reaches for when the brief says "salon", and it read that
+     way. Cool neutrals hand every scrap of colour on the page to the
+     photography, which is the only place it belongs here. */
+  --background: oklch(0.9636 0.0027 106.45); /* #f3f3f1 chalk */
+  --foreground: oklch(0.2077 0.0050 248.07); /* #16181a ink — 16.0:1 */
 
-  --card: oklch(0.995 0.0034 67.78); /* #fffdfb */
-  --card-foreground: oklch(0.2565 0.0167 50.69);
+  --card: oklch(0.9878 0.0013 106.42); /* #fbfbfa — lifted off the ground, never pure white */
+  --card-foreground: oklch(0.2077 0.0050 248.07);
 
-  --popover: oklch(0.995 0.0034 67.78);
-  --popover-foreground: oklch(0.2565 0.0167 50.69);
+  --popover: oklch(0.9878 0.0013 106.42);
+  --popover-foreground: oklch(0.2077 0.0050 248.07);
 
   /* Alternating section wash */
-  --muted: oklch(0.9436 0.0159 73.68); /* #f3ebe1 sand */
-  --muted-foreground: oklch(0.4864 0.0251 55.72); /* #6b5c52 — 6.0:1 */
+  --muted: oklch(0.9291 0.0054 117.93); /* #e7e8e4 */
+  --muted-foreground: oklch(0.4719 0.0060 228.92); /* #585c5e — 6.1 bg · 5.5 muted */
 
   /* ---- Brand ------------------------------------------------------------ */
-  /* Muted rose, deepened one step from the reference tint so it clears AA in
-     every direction it is actually used: as text on ivory, on the sand
-     `--muted` wash and on `--accent`, and as a fill behind white. The
-     lighter #9e5c63 passed on ivory but failed at 4.27 on sand, which is
-     where half the eyebrows and links sit. */
-  --primary: oklch(0.5316 0.0876 13.69); /* #98565d — 5.2 bg · 4.7 muted · 5.5 white-on */
+  /* One accent, deep enough to carry type in both directions, so there is no
+     decorative-versus-text split to remember. 7.6:1 as text on chalk, 8.4:1
+     with white on top. It appears on prices, links and the one filled CTA,
+     and nowhere else. */
+  --primary: oklch(0.4131 0.0680 185.03); /* #0e5750 deep teal */
   --primary-foreground: oklch(1 0 0);
-  --primary-hover: oklch(0.4632 0.0769 13.66); /* #7e464c */
+  --primary-hover: oklch(0.3434 0.0555 185.88); /* #0a423d */
 
-  /* Ink — the dark pill buttons and the footer band */
-  --secondary: oklch(0.2565 0.0167 50.69); /* #2a211c */
-  --secondary-foreground: oklch(0.9778 0.0079 73.74);
-  /* De-emphasised text on the inverted footer band. A real token rather
-     than `opacity-70` on the foreground: opacity silently drops contrast
-     below AA, and did, on all three footers. */
-  --secondary-muted: oklch(0.7549 0.0198 62.36); /* #b9ada3 — 7.2:1 on ink */
+  --secondary: oklch(0.2077 0.0050 248.07); /* ink, for the primary CTA */
+  --secondary-foreground: oklch(1 0 0);
+  /* Muted text sitting ON the ink fill — the footer and the promo scrim — so
+     it is a light tone, not a dark one. Stated because it is the one token
+     here whose name reads the other way round. A dark value passes every
+     check against `--background` and is invisible where it is actually used. */
+  --secondary-muted: oklch(0.7768 0.0053 228.84); /* #b3b7b9 — 8.8:1 on ink */
 
-  --accent: oklch(0.9564 0.0127 63.92); /* #f7efe8 highlighted rows */
-  --accent-foreground: oklch(0.2565 0.0167 50.69);
+  --accent: oklch(0.9188 0.0085 168.74); /* #dfe6e3 — the accent at wash strength */
+  --accent-foreground: oklch(0.2077 0.0050 248.07);
 
-  --destructive: oklch(0.4976 0.1394 23.66); /* #a33a3a */
+  --destructive: oklch(0.4721 0.1628 30.92); /* #a32717 — 6.6 bg · 7.3 white-on */
   --destructive-foreground: oklch(1 0 0);
 
-  /* ---- Decorative accents ----------------------------------------------- */
-  /* Graphics only — icon fills, rules, collage tints. Never behind type. */
-  --brand-a: oklch(0.7439 0.0554 52.8); /* #c9a38c clay */
-  --brand-b: oklch(0.6733 0.0325 134.5); /* #8e9b87 sage */
-  --brand-c: oklch(0.728 0.138 89.73); /* #c9a227 gold — rating stars */
+  /* Decorative only — rules, dots, icon graphics. Never type. */
+  --brand-a: oklch(0.2077 0.0050 248.07);
+  --brand-b: oklch(0.4131 0.0680 185.03);
+  --brand-c: oklch(0.6432 0.0144 130.86);
 
-  /* ---- Lines & inputs --------------------------------------------------- */
-  --border: oklch(0.9047 0.0178 73.06); /* #e7ded3 */
-  --input: oklch(0.9047 0.0178 73.06);
-  --ring: oklch(0.5316 0.0876 13.69);
-  /* Eyebrows and captions. Dark enough to clear AA on the sand `--muted`
-     wash too, not just on `--background`. */
-  --subtle: oklch(0.5052 0.0346 73.45); /* #71624f — 5.5:1 on bg, 5.0:1 on muted */
+  /* ---- Line ------------------------------------------------------------- */
+  --border: oklch(0.8934 0.0054 106.51); /* #dcdcd8 */
+  --input: oklch(0.8368 0.0069 115.73); /* #c9cac5 — darker, so a field reads as one */
+  --ring: oklch(0.4131 0.0680 185.03);
+  /* Captions and meta. Checked against the muted wash too, which is the tight
+     one and where the previous palette's equivalent quietly failed. */
+  --subtle: oklch(0.4972 0.0069 239.93); /* #5f6366 — 5.5 bg · 4.9 muted */
 
   /* ---- Typography ------------------------------------------------------- */
-  --font-display-family: var(--font-instrument), ui-serif, Georgia, serif;
+  /* A grotesque, not a serif. Emphasis inside a heading is weight in this
+     same family; a second face for one word is the tell this replaced. */
+  --font-display-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-body-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  /* High-contrast serifs open up at display sizes; pull them back in. */
-  --tracking-display: -0.025em;
+  /* A grotesque at display size wants more negative tracking than the serif
+     did, and the craft floor puts the floor at -0.04em. */
+  --tracking-display: -0.035em;
 
   /* ---- Radius ----------------------------------------------------------- */
-  --radius: 1rem;
+  /* Tighter than the 1rem this replaced. Soft corners on a cool ground read
+     as a wellness template; this should read like a studio. */
+  --radius: 0.5rem;
   --radius-pill: 9999px;
 
   /* ---- Elevation -------------------------------------------------------- */
-  --shadow-card: 0 1px 2px 0 oklch(0.2565 0.0167 50.69 / 0.04),
-    0 10px 30px -14px oklch(0.2565 0.0167 50.69 / 0.16);
-  --shadow-float: 0 14px 38px -10px oklch(0.2565 0.0167 50.69 / 0.2);
-  --shadow-bar: 0 1px 0 0 oklch(0.9047 0.0178 73.06);
+  /* Offset and blur, tinted to the ground. No haloes. */
+  --shadow-card: 0 1px 2px 0 oklch(0.2077 0.005 248.07 / 0.05),
+    0 8px 24px -12px oklch(0.2077 0.005 248.07 / 0.14);
+  --shadow-float: 0 14px 38px -10px oklch(0.2077 0.005 248.07 / 0.2);
+  --shadow-bar: 0 1px 0 0 oklch(0.8934 0.0054 106.51);
 
   /* ---- Layout rhythm ---------------------------------------------------- */
   --container: 1200px;
@@ -115,6 +124,16 @@
   --duration-fast: 180ms;
   --duration-base: 320ms;
   --duration-slow: 640ms;
+}
+
+/* The salon's display face ships no italic, so `<em>` inside a heading would
+   render a browser-synthesised oblique — the slanted-sans look that gives a
+   page away instantly. Emphasis there is weight, which is what a grotesque is
+   built to do. Blingg and Kids keep their italic; the component itself never
+   knows which brand it is in. */
+[data-brand="salon"] .display-accent {
+  font-style: normal;
+  font-weight: 600;
 }
 
 /* --------------------------------------------------------------------------
@@ -231,6 +250,130 @@
    Token -> utility bridge. Generates bg-*, text-*, border-*, rounded-*,
    shadow-*, font-*, ease-*, tracking-* utilities from the variables above.
    -------------------------------------------------------------------------- */
+/* --------------------------------------------------------------------------
+   ADMIN — the staff portal at /admin. Not a storefront.
+   --------------------------------------------------------------------------
+   A tool, not a shopfront. The three brand palettes exist to sell; this one
+   exists to be read for an hour at a time without fatigue, so it drops the
+   warm ivory for a cool neutral ground, swaps the Instrument Serif display
+   for the body sans, and tightens the radius from the salon's soft 1rem to a
+   businesslike 0.5rem.
+
+   Scoped on `data-surface` rather than `data-brand` on purpose: `Brand` is a
+   typed domain concept in `src/types/brand.ts` that also keys the three carts
+   and the storefront routes. The portal is a surface, not a fourth brand, and
+   giving it a `data-brand` value would leak a meaningless "admin" into that
+   union.
+
+   Declares the FULL token set, per the note at the top of this file: this
+   block nests inside `<html data-brand="salon">`, so anything left undeclared
+   would inherit the salon's warm value and read as a stain.
+
+   Every pairing below was measured, including against `--muted`, which is
+   where the tight ones always are. `--subtle` on the muted wash is the
+   binding constraint at 4.7:1; the first candidate failed there at 4.39 while
+   passing comfortably on `--background`.
+   -------------------------------------------------------------------------- */
+[data-surface="admin"] {
+  /* ---- Surfaces --------------------------------------------------------- */
+  --background: oklch(0.9789 0.0029 264.54); /* #f7f8fa cool grey ground */
+  --foreground: oklch(0.2099 0.0341 263.44); /* #101828 — 16.7:1 */
+
+  --card: oklch(0.9943 0.0013 286.38); /* #fdfdfe — near-white, never pure */
+  --card-foreground: oklch(0.2099 0.0341 263.44);
+
+  --popover: oklch(0.9943 0.0013 286.38);
+  --popover-foreground: oklch(0.2099 0.0341 263.44);
+
+  /* Table headers, form wells, disabled fills. */
+  --muted: oklch(0.9570 0.0063 255.48); /* #eef1f5 */
+  --muted-foreground: oklch(0.5022 0.0343 264.20); /* #5a6478 — 5.6 bg · 5.3 muted */
+
+  /* ---- Brand ------------------------------------------------------------ */
+  /* One accent, used everywhere and nowhere else: primary actions, focus
+     rings, the active nav item. A blue rather than the storefront rose
+     because the portal should not read as the salon's shopfront — a member of
+     staff needs to know at a glance which side of the site they are on. */
+  --primary: oklch(0.5196 0.1828 263.81); /* #2f5fd0 — 5.4 bg · 5.7 white-on */
+  --primary-foreground: oklch(1 0 0);
+  --primary-hover: oklch(0.4695 0.1696 264.35); /* #2851b8 — 7.1 white-on */
+
+  --secondary: oklch(0.2099 0.0341 263.44); /* ink, for the primary CTA */
+  --secondary-foreground: oklch(1 0 0);
+  --secondary-muted: oklch(0.4422 0.0355 257.79);
+
+  --accent: oklch(0.9452 0.0145 264.50); /* #e8edf7 hover and selected wash */
+  --accent-foreground: oklch(0.2099 0.0341 263.44);
+
+  --destructive: oklch(0.5003 0.1821 29.51); /* #b42318 — 6.2 bg · 6.6 white-on */
+  --destructive-foreground: oklch(1 0 0);
+
+  /* Decorative only — status dots and chart fills. Never type. */
+  --brand-a: oklch(0.5196 0.1828 263.81);
+  --brand-b: oklch(0.5198 0.0936 223.13);
+  --brand-c: oklch(0.5553 0.1455 49.00);
+
+  /* ---- Line ------------------------------------------------------------- */
+  --border: oklch(0.9209 0.0104 261.79); /* #e1e5ec */
+  /* A step darker than --border so an input reads as an input at rest,
+     without needing a fill to say so. */
+  --input: oklch(0.8743 0.0182 261.33); /* #cfd6e2 */
+  --ring: oklch(0.5196 0.1828 263.81);
+  --subtle: oklch(0.5302 0.0338 264.23); /* #626c80 — 4.7:1 on the muted wash */
+
+  /* ---- Typography ------------------------------------------------------- */
+  /* No serif. The storefronts use Instrument Serif to sell; a table of orders
+     read at 13px for an hour wants the body face at every size. This is the
+     same Figtree already loaded, so the portal costs no extra font payload. */
+  --font-display-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-body-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.02em;
+
+  /* ---- Radius ----------------------------------------------------------- */
+  /* Against the salon's 1rem and Kids' 1.75rem. Softer reads friendly; this
+     should read precise. The derived scale lands on ~6px for controls
+     (`--radius-md`, used by Input, Textarea, Select and every Button here)
+     and 10px for containers (`--radius-lg`), which is the shape relationship
+     the shadcn primitives were drawn for. */
+  --radius: 0.625rem;
+  --radius-pill: 9999px;
+
+  /* ---- Elevation -------------------------------------------------------- */
+  /* Tinted to the ground, never pure black. Shallower than the storefronts':
+     a dense screen with deep shadows on every card turns to soup. */
+  --shadow-card: 0 1px 2px 0 oklch(0.2099 0.0341 263.44 / 0.06),
+    0 1px 3px 0 oklch(0.2099 0.0341 263.44 / 0.04);
+  --shadow-float: 0 12px 32px -8px oklch(0.2099 0.0341 263.44 / 0.18);
+  --shadow-bar: 0 1px 0 0 oklch(0.9209 0.0104 261.79);
+
+  /* ---- Layout rhythm ---------------------------------------------------- */
+  --container: 1440px; /* wider than a storefront: tables need the room */
+  --container-narrow: 880px;
+  --gutter: 1.5rem;
+
+  /* ---- Motion ----------------------------------------------------------- */
+  /* Faster than the storefronts. Marketing motion is allowed to be admired;
+     tool motion must not be waited for. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+}
+
+/* Admin buttons follow the portal's radius, not the storefront pill.
+   ---------------------------------------------------------------------------
+   `Button` is shared with the three storefronts, where a full pill is the
+   signature shape. In a dense tool that reads consumer-ish next to 0.5rem
+   cards and inputs, and the Shape Consistency rule says one system per
+   surface. `data-variant` is set by the Button component and by nothing else,
+   so this reaches every button in the portal and no other element — including
+   the genuinely-round things (status dots, avatars) that still want
+   `--radius-pill`. */
+[data-surface="admin"] [data-variant] {
+  border-radius: var(--radius-md);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -347,6 +490,24 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+
+    /* Show the finished frame, never the pre-animation one.
+       ---------------------------------------------------------------------
+       `<Reveal>` renders through motion, which writes its `initial` variant
+       (`opacity: 0; transform: translateY(24px)`) inline on the element —
+       including in the server-rendered HTML. Motion then honours the OS
+       preference by skipping the animation, which leaves the element parked
+       on that hidden frame forever. The result was a blank page for anyone
+       browsing with reduced motion.
+
+       The client-side fix is `usePrefersReducedMotion`, which swaps in a
+       plain element. This covers the gap before hydration, and covers it if
+       JavaScript never arrives at all. `!important` is required because it is
+       overriding an inline style. */
+    [data-reveal] {
+      opacity: 1 !important;
+      transform: none !important;
     }
   }
 }

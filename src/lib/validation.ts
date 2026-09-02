@@ -109,6 +109,157 @@ export const orderSchema = z
 
 export type OrderInput = z.infer<typeof orderSchema>;
 
+
+/* -------------------------------------------------------------------------- */
+/*  Admin                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export const adminLoginSchema = z.object({
+  email,
+  password: z.string().min(1, "Enter your password."),
+});
+
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;
+
+const productOptionSchema = z.object({
+  name: z.string().trim().min(1, "Name the option, e.g. Size."),
+  values: z
+    .array(z.string().trim().min(1))
+    .min(1, "An option needs at least one value."),
+});
+
+/**
+ * The product form and the write action share this object.
+ *
+ * Prices are `int()` so a decimal is rejected outright rather than rounded —
+ * the column is whole rupees, and silently truncating someone's 1650.50 is
+ * how a price ends up wrong on the shelf.
+ */
+export const productSchema = z
+  .object({
+    brand: z.enum(["salon", "blingg", "kids"]),
+    slug: z
+      .string()
+      .trim()
+      .min(2, "A slug is needed for the product URL.")
+      .max(80)
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        "Lowercase letters, numbers and single hyphens only.",
+      ),
+    name: z.string().trim().min(2, "Give the product a name.").max(120),
+    tagline: z.string().trim().max(160).default(""),
+    description: z.string().trim().max(4000).default(""),
+    price: z
+      .number({ error: "Enter a price in whole rupees." })
+      .int("Prices are whole rupees — no paisa.")
+      .nonnegative("A price cannot be negative."),
+    compareAtPrice: z
+      .number()
+      .int("Prices are whole rupees — no paisa.")
+      .positive()
+      .optional(),
+    categorySlug: z.string().trim().min(1, "Pick a category."),
+    images: z.array(z.string().trim().min(1)).default([]),
+    badges: z.array(z.string().trim().min(1)).default([]),
+    inStock: z.boolean().default(true),
+    options: z.array(productOptionSchema).default([]),
+    details: z.array(z.string().trim().min(1)).default([]),
+    isActive: z.boolean().default(true),
+    position: z.number().int().nonnegative().default(0),
+  })
+  .refine(
+    (data) => data.compareAtPrice === undefined || data.compareAtPrice > data.price,
+    {
+      // A struck-through price below the asking price reads as a price rise.
+      message: "The was-price has to be higher than the current price.",
+      path: ["compareAtPrice"],
+    },
+  );
+
+/**
+ * Two types, because `.default()` makes them genuinely different shapes.
+ *
+ * `ProductFormValues` is what the *form* holds — defaults not yet applied, so
+ * the optional fields really are optional. `ProductInput` is what the schema
+ * *produces* and what the action receives, with every default filled in.
+ * react-hook-form needs both, or the resolver and the submit handler disagree.
+ */
+export type ProductFormValues = z.input<typeof productSchema>;
+export type ProductInput = z.output<typeof productSchema>;
+
+
+/* -------------------------------------------------------------------------- */
+/*  Admin — salon content                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A stable, human-readable id (`svc-hair-cut-women`, `faq-booking`).
+ *
+ * These are primary keys that other rows point at — a booking references a
+ * service id — so they are typed once on creation and never regenerated.
+ */
+const contentId = z
+  .string()
+  .trim()
+  .min(3, "An id is needed.")
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and hyphens only.");
+
+export const serviceSchema = z
+  .object({
+    id: contentId,
+    categorySlug: z.string().trim().min(1, "Pick a category."),
+    name: z.string().trim().min(2, "Give the service a name.").max(120),
+    description: z.string().trim().max(500).default(""),
+    price: z
+      .number({ error: "Enter a price in whole rupees." })
+      .int("Prices are whole rupees — no paisa.")
+      .nonnegative(),
+    priceTo: z.number().int().positive().optional(),
+    duration: z.number().int().positive().max(600).optional(),
+    audience: z.enum(["men", "women", "unisex"]).optional(),
+    position: z.number().int().nonnegative().default(0),
+    isActive: z.boolean().default(true),
+  })
+  .refine((data) => data.priceTo === undefined || data.priceTo > data.price, {
+    // "Rs. 2,500 – Rs. 800" is not a range anybody can read.
+    message: "The upper price has to be higher than the starting price.",
+    path: ["priceTo"],
+  });
+
+export type ServiceFormValues = z.input<typeof serviceSchema>;
+export type ServiceInput = z.output<typeof serviceSchema>;
+
+export const teamMemberSchema = z.object({
+  id: contentId,
+  name: z.string().trim().min(2, "Give the stylist a name.").max(120),
+  role: z.string().trim().min(2, "What do they do?").max(120),
+  bio: z.string().trim().max(1000).default(""),
+  since: z
+    .number({ error: "Which year did they start?" })
+    .int()
+    .min(1950)
+    .max(new Date().getFullYear()),
+  image: z.string().trim().default(""),
+  position: z.number().int().nonnegative().default(0),
+  isActive: z.boolean().default(true),
+});
+
+export type TeamMemberFormValues = z.input<typeof teamMemberSchema>;
+export type TeamMemberInput = z.output<typeof teamMemberSchema>;
+
+export const faqSchemaInput = z.object({
+  id: contentId,
+  question: z.string().trim().min(5, "Write the question.").max(300),
+  answer: z.string().trim().min(10, "Write an answer worth reading.").max(2000),
+  position: z.number().int().nonnegative().default(0),
+  isActive: z.boolean().default(true),
+});
+
+export type FaqFormValues = z.input<typeof faqSchemaInput>;
+export type FaqInput = z.output<typeof faqSchemaInput>;
+
 /** What every form action hands back. */
 export type ActionResult =
   | { ok: true; reference: string; message: string }

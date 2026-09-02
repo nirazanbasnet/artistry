@@ -5,8 +5,8 @@ import { BookingForm } from "@/components/forms/booking-form";
 import { Reveal } from "@/components/motion/reveal";
 import { PageHero } from "@/components/sections/page-hero";
 import { siteConfig } from "@/config/site";
-import { team } from "@/data/team";
 import { getServiceOptions } from "@/features/catalog/queries";
+import { getTeam } from "@/features/content/queries";
 
 export const metadata: Metadata = {
   title: "Book an appointment",
@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 
 export default async function BookPage() {
   const services = await getServiceOptions();
+  const team = await getTeam();
   const stylists = team.map(({ id, name, role }) => ({ id, name, role }));
 
   return (

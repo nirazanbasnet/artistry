@@ -3,16 +3,26 @@
 import * as motionReact from "motion/react";
 
 import { inView, riseIn, stagger } from "@/lib/motion";
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
 
-const { motion, useReducedMotion } = motionReact;
+const { motion } = motionReact;
 
 /**
  * Rise-and-fade a block into view, once.
  *
  * `useReducedMotion` short-circuits to a plain element rather than animating
- * to zero distance — that keeps the node out of motion's render path entirely
+ * to zero distance, which keeps the node out of motion's render path entirely
  * for anyone who has asked the OS for less movement.
+ *
+ * The `key` is load-bearing, and its absence was a shipped bug: `useReducedMotion`
+ * reports `null` on the server and on the first client render, so the motion
+ * branch renders first and motion writes `opacity: 0; transform: translateY(24px)`
+ * straight onto the DOM node. When the hook resolves to `true` and this swaps to
+ * a plain element of the *same tag*, React reuses that node and never clears the
+ * inline style it did not set. The result was a permanently invisible hero for
+ * every visitor with reduced motion enabled. Changing the key forces a remount,
+ * so the static branch gets a clean node.
  */
 export function Reveal({
   children,
@@ -25,16 +35,22 @@ export function Reveal({
   className?: string;
   as?: "div" | "section" | "li" | "article";
 }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const Comp = motion[as];
 
   if (reduced) {
     const Plain = as;
-    return <Plain className={className}>{children}</Plain>;
+    return (
+      <Plain key="static" className={className}>
+        {children}
+      </Plain>
+    );
   }
 
   return (
     <Comp
+      key="motion"
+      data-reveal
       className={className}
       variants={riseIn}
       transition={{ delay }}
@@ -62,16 +78,22 @@ export function RevealGroup({
   staggerChildren?: number;
   as?: "div" | "ul" | "section";
 }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const Comp = motion[as];
 
   if (reduced) {
     const Plain = as;
-    return <Plain className={className}>{children}</Plain>;
+    return (
+      <Plain key="static" className={className}>
+        {children}
+      </Plain>
+    );
   }
 
   return (
     <Comp
+      key="motion"
+      data-reveal
       className={className}
       variants={stagger(delayChildren, staggerChildren)}
       {...inView}
@@ -90,16 +112,20 @@ export function RevealItem({
   className?: string;
   as?: "div" | "li" | "article";
 }) {
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const Comp = motion[as];
 
   if (reduced) {
     const Plain = as;
-    return <Plain className={className}>{children}</Plain>;
+    return (
+      <Plain key="static" className={className}>
+        {children}
+      </Plain>
+    );
   }
 
   return (
-    <Comp className={cn(className)} variants={riseIn}>
+    <Comp key="motion" data-reveal className={cn(className)} variants={riseIn}>
       {children}
     </Comp>
   );

@@ -1,0 +1,326 @@
+{
+  "serviceCategories": [
+    {
+      "slug": "hair",
+      "name": "Hair",
+      "description": "Cutting, colour and care for every texture. Consultation comes first, always — we would rather talk you out of a cut than send you home with one you did not want.",
+      "icon": "scissors",
+      "services": [
+        {
+          "id": "svc-hair-cut-men",
+          "name": "Men's cut & style",
+          "description": "Clipper or scissor work, finished with a wash and blow-dry.",
+          "price": 700,
+          "duration": 40,
+          "audience": "men"
+        },
+        {
+          "id": "svc-hair-cut-women",
+          "name": "Women's cut & style",
+          "description": "Dry consultation, wet cut, blow-dry finish.",
+          "price": 1500,
+          "priceTo": 2600,
+          "duration": 60,
+          "audience": "women"
+        },
+        {
+          "id": "svc-hair-beard",
+          "name": "Beard shape & hot towel",
+          "price": 500,
+          "duration": 30,
+          "audience": "men"
+        },
+        {
+          "id": "svc-hair-fringe",
+          "name": "Fringe trim",
+          "description": "Free within four weeks of a full cut.",
+          "price": 300,
+          "duration": 15
+        },
+        {
+          "id": "svc-hair-blowdry",
+          "name": "Wash & blow-dry",
+          "price": 900,
+          "priceTo": 1600,
+          "duration": 45
+        },
+        {
+          "id": "svc-hair-colour",
+          "name": "Full colour",
+          "description": "Ammonia-free single process, root to tip.",
+          "price": 4200,
+          "priceTo": 8500,
+          "duration": 120
+        },
+        {
+          "id": "svc-hair-roots",
+          "name": "Root touch-up",
+          "price": 2800,
+          "priceTo": 4000,
+          "duration": 75
+        },
+        {
+          "id": "svc-hair-balayage",
+          "name": "Balayage & highlights",
+          "description": "Hand-painted, lived-in grow-out.",
+          "price": 7500,
+          "priceTo": 16000,
+          "duration": 210
+        },
+        {
+          "id": "svc-hair-keratin",
+          "name": "Keratin smoothing",
+          "description": "Formaldehyde-free. Lasts three to four months.",
+          "price": 9500,
+          "priceTo": 22000,
+          "duration": 180
+        },
+        {
+          "id": "svc-hair-treatment",
+          "name": "Deep repair treatment",
+          "description": "Bond-building mask with a fifteen-minute scalp massage.",
+          "price": 1800,
+          "priceTo": 3200,
+          "duration": 45
+        }
+      ]
+    },
+    {
+      "slug": "nails",
+      "name": "Nails",
+      "description": "A calm corner, sterilised tools and no rushing. Everything is finished with cuticle oil and a hand massage you did not ask for but will be glad of.",
+      "icon": "hand",
+      "services": [
+        {
+          "id": "svc-nail-mani",
+          "name": "Classic manicure",
+          "description": "Shape, cuticle work, buff and polish.",
+          "price": 900,
+          "duration": 45
+        },
+        {
+          "id": "svc-nail-pedi",
+          "name": "Classic pedicure",
+          "price": 1300,
+          "duration": 55
+        },
+        {
+          "id": "svc-nail-spa-pedi",
+          "name": "Spa pedicure",
+          "description": "Soak, scrub, mask and an extended calf massage.",
+          "price": 2200,
+          "duration": 75
+        },
+        {
+          "id": "svc-nail-gel",
+          "name": "Gel manicure",
+          "price": 2400,
+          "duration": 60
+        },
+        {
+          "id": "svc-nail-gel-pedi",
+          "name": "Gel pedicure",
+          "price": 2800,
+          "duration": 70
+        },
+        {
+          "id": "svc-nail-extension",
+          "name": "Acrylic extensions",
+          "price": 3800,
+          "priceTo": 5200,
+          "duration": 120
+        },
+        {
+          "id": "svc-nail-art",
+          "name": "Nail art",
+          "description": "Priced per nail. Chrome, French and hand-painted detail.",
+          "price": 150,
+          "priceTo": 600,
+          "duration": 30
+        },
+        {
+          "id": "svc-nail-removal",
+          "name": "Soak-off & repair",
+          "price": 700,
+          "duration": 30
+        }
+      ]
+    },
+    {
+      "slug": "beauty",
+      "name": "Beauty & Skin",
+      "description": "Facials, threading, waxing and makeup. Products are matched to your skin on the day, not to whatever the shelf is pushing that month.",
+      "icon": "sparkles",
+      "services": [
+        {
+          "id": "svc-beauty-facial",
+          "name": "Signature facial",
+          "description": "Cleanse, exfoliate, extract, mask. Sixty unhurried minutes.",
+          "price": 2400,
+          "duration": 60
+        },
+        {
+          "id": "svc-beauty-hydra",
+          "name": "Hydrating glow facial",
+          "price": 3800,
+          "priceTo": 5200,
+          "duration": 75
+        },
+        {
+          "id": "svc-beauty-cleanup",
+          "name": "Express clean-up",
+          "price": 1200,
+          "duration": 30
+        },
+        {
+          "id": "svc-beauty-threading",
+          "name": "Threading — brows",
+          "price": 200,
+          "duration": 15
+        },
+        {
+          "id": "svc-beauty-threading-full",
+          "name": "Threading — full face",
+          "price": 700,
+          "duration": 30
+        },
+        {
+          "id": "svc-beauty-wax-arms",
+          "name": "Waxing — full arms",
+          "price": 900,
+          "duration": 30
+        },
+        {
+          "id": "svc-beauty-wax-legs",
+          "name": "Waxing — full legs",
+          "price": 1600,
+          "duration": 45
+        },
+        {
+          "id": "svc-beauty-makeup",
+          "name": "Party makeup",
+          "price": 3500,
+          "priceTo": 6000,
+          "duration": 75
+        },
+        {
+          "id": "svc-beauty-bridal",
+          "name": "Bridal package",
+          "description": "Trial, day-of makeup, hair and draping. Booked by consultation.",
+          "price": 18000,
+          "priceTo": 45000,
+          "duration": 300
+        }
+      ]
+    },
+    {
+      "slug": "spa",
+      "name": "Spa & Massage",
+      "description": "The quiet room at the back. Head, neck and shoulders, or a full body hour when the week has been long.",
+      "icon": "flower",
+      "services": [
+        {
+          "id": "svc-spa-head",
+          "name": "Head & scalp massage",
+          "description": "Warm oil, thirty minutes, no conversation required.",
+          "price": 1100,
+          "duration": 30
+        },
+        {
+          "id": "svc-spa-back",
+          "name": "Back, neck & shoulders",
+          "price": 1800,
+          "duration": 45
+        },
+        {
+          "id": "svc-spa-full",
+          "name": "Full body relaxation",
+          "price": 3200,
+          "duration": 75
+        },
+        {
+          "id": "svc-spa-foot",
+          "name": "Foot reflexology",
+          "price": 1500,
+          "duration": 40
+        }
+      ]
+    }
+  ],
+  "team": [
+    {
+      "id": "team-sabina",
+      "name": "Sabina Rai",
+      "role": "Founder · Senior Stylist",
+      "bio": "Trained in Delhi and Bangkok, back home since 2014. Colour corrections and the cuts nobody else will attempt.",
+      "since": 2014,
+      "image": "/images/salon/team-sabina.webp"
+    },
+    {
+      "id": "team-prakash",
+      "name": "Prakash Tamang",
+      "role": "Barber · Men's Grooming",
+      "bio": "Fades, beard architecture and a hot-towel finish. Twelve years and still early every morning.",
+      "since": 2013,
+      "image": "/images/salon/team-prakash.webp"
+    },
+    {
+      "id": "team-anita",
+      "name": "Anita Shrestha",
+      "role": "Nail Artist",
+      "bio": "Chrome, French and freehand detail. Sterilises everything twice and will tell you when a design will not last.",
+      "since": 2018,
+      "image": "/images/salon/team-anita.webp"
+    },
+    {
+      "id": "team-mina",
+      "name": "Mina Gurung",
+      "role": "Beauty Therapist",
+      "bio": "Facials matched to your skin on the day. Studied cosmetology in Pokhara, obsessive about patch tests.",
+      "since": 2017,
+      "image": "/images/salon/team-mina.webp"
+    }
+  ],
+  "faqs": [
+    {
+      "id": "faq-booking",
+      "question": "How do I book an appointment?",
+      "answer": "Send a request through the booking form with your preferred day and rough time, and we confirm by phone or Viber within a few hours. You can also call the salon directly during opening hours. Walk-ins are welcome for cuts and threading, but colour and bridal work need a slot."
+    },
+    {
+      "id": "faq-walkins",
+      "question": "Do you take walk-ins?",
+      "answer": "Yes, for anything under an hour — men's cuts, fringe trims, threading and express clean-ups. Saturdays fill up by mid-morning, so a quick call ahead saves you a wait."
+    },
+    {
+      "id": "faq-products",
+      "question": "What products do you use?",
+      "answer": "Ammonia-free colour and formaldehyde-free smoothing systems, plus sulphate-free retail care you can buy at the front desk. If you have a brand you already get on with, bring it and we will work with it."
+    },
+    {
+      "id": "faq-unisex",
+      "question": "Is the salon really unisex?",
+      "answer": "It is. Men's grooming is a full service here, not a side counter — Prakash runs a dedicated barber chair with its own tools and its own price list. The nail and beauty rooms are open to everyone."
+    },
+    {
+      "id": "faq-consult",
+      "question": "Can I bring a reference photo?",
+      "answer": "Please do. We will also tell you honestly if your hair will not get there in one sitting. Big colour changes are usually staged across two or three visits to keep the condition intact."
+    },
+    {
+      "id": "faq-payment",
+      "question": "How does paying for an online order work?",
+      "answer": "Place the order on the site and we will email you back to arrange payment — eSewa, Khalti, bank transfer or cash on collection. Nothing is charged through the website itself. Orders over Rs. 3,000 deliver free inside Ring Road."
+    },
+    {
+      "id": "faq-kids",
+      "question": "Do you cut children's hair?",
+      "answer": "We do, from about age three. It is charged at the men's or women's rate depending on the cut, and we keep the first visit short and low-pressure."
+    },
+    {
+      "id": "faq-cancel",
+      "question": "What if I need to cancel?",
+      "answer": "Just let us know a few hours ahead and there is no charge. For bridal bookings the trial deposit is transferable to another date but not refundable."
+    }
+  ]
+}

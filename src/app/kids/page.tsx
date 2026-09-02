@@ -134,7 +134,10 @@ export default async function KidsPage() {
               <h2 className="font-display text-[clamp(1.5rem,3vw,2.25rem)] leading-tight">
                 {gifting.title} {gifting.titleAccent}
               </h2>
-              <p className="max-w-sm leading-relaxed opacity-90">{gifting.description}</p>
+              {/* Not `opacity-90`: white at 90% over the coral measured 4.48:1 and
+                  failed AA by a hair, which is exactly why this project bans
+                  opacity as a de-emphasis tool. Full-strength is 5.2:1. */}
+              <p className="max-w-sm leading-relaxed">{gifting.description}</p>
               <Button asChild variant="soft" size="lg" className="mt-1 self-start">
                 <Link href={gifting.action.href}>{gifting.action.label}</Link>
               </Button>

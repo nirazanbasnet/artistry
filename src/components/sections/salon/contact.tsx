@@ -35,7 +35,7 @@ export function Contact() {
     <section id={sectionIds.contact} className="container-page scroll-mt-24 py-16 lg:py-24">
       <Reveal>
         <SectionHeading
-          eyebrow={contact.eyebrow}
+          align="left"
           title={contact.title}
           accent={contact.titleAccent}
           description={contact.description}

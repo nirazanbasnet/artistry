@@ -1,10 +1,16 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The reference's signature heading: a small centred eyebrow with hairline
- * flourishes, then a two-line title whose **second line is serif italic in the
- * brand colour**. That colour break is what makes the page feel composed
- * rather than templated, so it is baked in here rather than left to call sites.
+ * A two-line title whose second line breaks to the brand colour.
+ *
+ * How that second line is emphasised is a brand decision, not this component's:
+ * Blingg and Kids set it in their display face's italic, and the salon, whose
+ * grotesque has no italic at all, takes weight instead. `.display-accent` is
+ * the hook the token layer restyles, so this file never branches on brand.
+ *
+ * `eyebrow` survives for the two brands still passing one. The salon does not:
+ * a small uppercase label above every heading is the most templated rhythm on
+ * the web, and the heading carries its own weight without it.
  */
 
 type SectionHeadingProps = {
@@ -59,7 +65,7 @@ export function SectionHeading({
         {accent ? (
           <>
             <br />
-            <em className="text-primary not-italic italic">{accent}</em>
+            <em className="display-accent text-primary italic">{accent}</em>
           </>
         ) : null}
       </Tag>

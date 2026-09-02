@@ -7,8 +7,13 @@ import { Photo } from "@/components/ui/photo";
 import { hero } from "@/content/salon";
 
 /**
- * The opening screen: eyebrow badge, a two-tone display heading, a short aside
- * with the CTA, then a three-panel collage.
+ * The opening screen: a two-tone display heading, a short aside with the CTA,
+ * then a three-panel collage.
+ *
+ * No eyebrow badge above the headline. "KATHMANDU · SINCE 2014" in a pill,
+ * set in uppercase with wide tracking, was decoration standing where the
+ * headline should start, and the same facts are already in the header bar and
+ * the About section.
  *
  * The collage panels are deliberately unequal — the centre one is taller and
  * drops lower — because three matched rectangles read as a stock template. On
@@ -20,17 +25,15 @@ export function Hero() {
     <section className="container-page pt-12 pb-16 lg:pt-20 lg:pb-24">
       <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:gap-16">
         <Reveal>
-          <p className="inline-flex items-center gap-2 rounded-pill border border-border bg-card px-4 py-1.5 text-xs tracking-[0.16em] text-subtle uppercase">
-            {hero.badge}
-          </p>
-
-          <h1 className="mt-6 font-display text-[clamp(2.75rem,7vw,4.75rem)] leading-[1.02] font-normal">
+          {/* Emphasis is weight in the same grotesque. A serif word dropped
+              into a sans headline is the pairing this replaced. */}
+          <h1 className="font-display text-[clamp(2.75rem,7vw,4.75rem)] leading-[1.02] font-normal tracking-(--tracking-display)">
             {hero.title}
             <br />
-            <em className="text-primary italic">{hero.titleAccent}</em>
+            <span className="font-semibold text-primary">{hero.titleAccent}</span>
           </h1>
 
-          <p className="mt-6 max-w-md text-[1.0625rem] leading-relaxed text-muted-foreground">
+          <p className="mt-6 max-w-[46ch] text-[1.0625rem] leading-relaxed text-muted-foreground">
             {hero.description}
           </p>
         </Reveal>

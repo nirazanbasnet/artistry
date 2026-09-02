@@ -35,7 +35,7 @@ export function Reviews() {
       <div className="container-page">
         <Reveal>
           <SectionHeading
-            eyebrow={reviews.eyebrow}
+          align="left"
             title={reviews.title}
             accent={reviews.titleAccent}
           />

@@ -28,12 +28,13 @@ export function Promo() {
         />
 
         <div className="absolute inset-0 flex flex-col justify-end p-6 text-secondary-foreground sm:p-10 lg:p-14">
-          <p className="text-xs tracking-[0.2em] text-secondary-muted uppercase">{promo.eyebrow}</p>
-
-          <h2 className="mt-3 max-w-lg font-display text-[clamp(1.75rem,4vw,3rem)] leading-[1.08]">
+          <h2 className="max-w-lg font-display text-[clamp(1.75rem,4vw,3rem)] leading-[1.08] tracking-(--tracking-display)">
             {promo.title}
             <br />
-            <em className="italic">{promo.titleAccent}</em>
+            {/* `.display-accent` so the brand decides how emphasis is drawn.
+                Left as a bare `italic` this synthesised an oblique, because
+                the salon's grotesque ships no italic. */}
+            <em className="display-accent">{promo.titleAccent}</em>
           </h2>
 
           <p className="mt-4 max-w-md text-sm leading-relaxed text-secondary-muted sm:text-[0.9375rem]">

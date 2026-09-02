@@ -4,7 +4,7 @@ import { ArrowRight, Flower2, Hand, Scissors, Sparkles } from "lucide-react";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { pillars } from "@/content/salon";
-import { serviceCategories } from "@/data/services";
+import { getServiceCategories } from "@/features/catalog/queries";
 import { formatPrice } from "@/lib/format";
 import { sectionIds } from "@/config/site";
 
@@ -22,12 +22,14 @@ const ICONS = {
   flower: Flower2,
 } as const;
 
-export function Pillars() {
+export async function Pillars() {
+  const serviceCategories = await getServiceCategories();
+
   return (
     <section id={sectionIds.services} className="container-page scroll-mt-24 py-16 lg:py-24">
       <Reveal>
         <SectionHeading
-          eyebrow={pillars.eyebrow}
+          align="left"
           title={pillars.title}
           accent={pillars.titleAccent}
           description={pillars.description}

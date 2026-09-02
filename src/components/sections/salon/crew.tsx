@@ -3,14 +3,15 @@ import { Photo } from "@/components/ui/photo";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { sectionIds } from "@/config/site";
 import { crew } from "@/content/salon";
-import { team } from "@/data/team";
+import { getTeam } from "@/features/content/queries";
 
-export function Crew() {
+export async function Crew() {
+  const team = await getTeam();
+
   return (
     <section id={sectionIds.team} className="container-page scroll-mt-24 py-16 lg:py-24">
       <Reveal>
         <SectionHeading
-          eyebrow={crew.eyebrow}
           title={crew.title}
           accent={crew.titleAccent}
           description={crew.description}

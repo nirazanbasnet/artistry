@@ -26,7 +26,6 @@ export function Discover({ current }: { current: Brand }) {
     <section className="container-page py-16 lg:py-24">
       <Reveal>
         <SectionHeading
-          eyebrow={discover.eyebrow}
           title={discover.title}
           accent={discover.titleAccent}
           description={discover.description}

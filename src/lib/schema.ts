@@ -1,8 +1,7 @@
 import type { Crumb } from "@/components/layout/breadcrumbs";
 import { siteConfig } from "@/config/site";
-import { faqs } from "@/data/faq";
-import { serviceCategories } from "@/data/services";
-import type { Product } from "@/types/catalog";
+import type { Product, ServiceCategory } from "@/types/catalog";
+import type { FaqItem } from "@/types/content";
 
 /**
  * Structured data, derived from the same fixtures the pages render.
@@ -19,7 +18,7 @@ const abs = (path: string) => new URL(path, siteConfig.url).toString();
  * Google recognises for this business, so it wins over the generic one.
  * `@id` is the canonical node other schemas point back at.
  */
-export function localBusinessSchema() {
+export function localBusinessSchema(serviceCategories: ServiceCategory[] = []) {
   return {
     "@context": "https://schema.org",
     "@type": "HairSalon",
@@ -81,8 +80,14 @@ export function localBusinessSchema() {
   };
 }
 
-/** Reads the same array the accordion renders — they cannot disagree. */
-export function faqSchema() {
+/**
+ * Takes the same array the accordion renders — they cannot disagree.
+ *
+ * Passed in rather than imported now that the questions live in Postgres: the
+ * page fetches once and hands the same list to both, so the rich result and
+ * the visible copy are the same data, not two reads that could differ.
+ */
+export function faqSchema(faqs: FaqItem[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",

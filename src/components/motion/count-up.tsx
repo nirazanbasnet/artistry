@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 import * as motionReact from "motion/react";
 
-const { animate, useInView, useReducedMotion } = motionReact;
+import { usePrefersReducedMotion } from "@/lib/use-reduced-motion";
+
+const { animate, useInView } = motionReact;
 
 /**
  * Counts a stat figure up when it scrolls into view, once.
@@ -32,7 +34,7 @@ export function CountUp({
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, margin: "0px 0px -20% 0px" });
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
     const node = ref.current;

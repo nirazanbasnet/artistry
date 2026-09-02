@@ -12,6 +12,7 @@ import { Promo } from "@/components/sections/salon/promo";
 import { Proof } from "@/components/sections/salon/proof";
 import { Reviews } from "@/components/sections/salon/reviews";
 import { getServiceCategories } from "@/features/catalog/queries";
+import { getFaqs } from "@/features/content/queries";
 import { siteConfig } from "@/config/site";
 import { faqSchema, localBusinessSchema, websiteSchema } from "@/lib/schema";
 
@@ -30,16 +31,17 @@ export const metadata: Metadata = {
  * looking for. The full four-category list lives at `/services`.
  */
 export default async function HomePage() {
-  const categories = await getServiceCategories();
+  const [categories, faqs] = await Promise.all([getServiceCategories(), getFaqs()]);
   const featured = categories.filter((c) => c.slug === "hair" || c.slug === "nails");
 
   return (
     <>
       {/* The salon's canonical business node, plus the FAQ rich result. Both
-          derive from the same fixtures the sections below render. */}
-      <JsonLd data={localBusinessSchema()} />
+          are built from the same rows the sections below render, so the
+          structured data cannot drift from the visible copy. */}
+      <JsonLd data={localBusinessSchema(categories)} />
       <JsonLd data={websiteSchema()} />
-      <JsonLd data={faqSchema()} />
+      <JsonLd data={faqSchema(faqs)} />
 
       <Hero />
       <Pillars />

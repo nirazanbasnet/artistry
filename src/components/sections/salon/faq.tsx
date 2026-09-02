@@ -11,20 +11,21 @@ import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { sectionIds } from "@/config/site";
 import { faqSection } from "@/content/salon";
-import { faqs } from "@/data/faq";
+import { getFaqs } from "@/features/content/queries";
 
 /**
  * Split heading on the left, accordion on the right — the reference's layout,
  * and the one that keeps a long answer list from pushing the CTA off screen.
  */
-export function Faq() {
+export async function Faq() {
+  const faqs = await getFaqs();
+
   return (
     <section id={sectionIds.faq} className="scroll-mt-24 bg-muted py-16 lg:py-24">
       <div className="container-page grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <Reveal className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeading
             align="left"
-            eyebrow={faqSection.eyebrow}
             title={faqSection.title}
             accent={faqSection.titleAccent}
             description={faqSection.description}

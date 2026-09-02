@@ -7,9 +7,18 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      // Per-visitor pages. Crawling them wastes budget and can surface a
-      // stranger's checkout URL in search.
-      disallow: ["/cart", "/checkout", "/blingg/cart", "/blingg/checkout", "/kids/cart", "/kids/checkout"],
+      // The admin portal, plus the per-visitor pages. Crawling those wastes
+      // budget and can surface a stranger's checkout URL in search; the portal
+      // has no business in an index at all.
+      disallow: [
+        "/admin",
+        "/cart",
+        "/checkout",
+        "/blingg/cart",
+        "/blingg/checkout",
+        "/kids/cart",
+        "/kids/checkout",
+      ],
     },
     sitemap: new URL("/sitemap.xml", siteConfig.url).toString(),
     host: siteConfig.url,

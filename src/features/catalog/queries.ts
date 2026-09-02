@@ -1,5 +1,7 @@
-import { categories, products } from "@/data/products";
-import { serviceCategories } from "@/data/services";
+import { unstable_cache } from "next/cache";
+
+import { toCategory, toProduct, toService } from "@/features/catalog/mappers";
+import { createPublicClient } from "@/lib/supabase/public";
 import type { Brand } from "@/types/brand";
 import type {
   Product,
@@ -11,138 +13,313 @@ import type {
 /**
  * THE SWAP POINT.
  *
- * Every read in the app goes through this file. The signatures and return
- * shapes are already what the Supabase queries will hand back, so wiring the
- * backend means replacing these function bodies — nothing that calls them
- * changes.
- *
- * Each function below carries the query it will become. When the tables exist,
- * add a `toProduct(row)` mapper here for the snake_case → camelCase hop and
- * the seam stays sealed at this file.
- *
- * They are `async` today purely to fix the call sites' shape; that is
- * deliberate, not an oversight.
+ * Every catalog read in the app goes through this file. Call sites take the
+ * camelCase types in `src/types/catalog.ts`; Postgres hands back snake_case.
+ * `./mappers.ts` is the only place those two shapes meet — nothing beyond
+ * these two files imports `Database`, and that is what keeps the seam sealed.
  */
+
+/** Cache lifetime for catalog reads. Admin writes expire these on demand. */
+const CATALOG_REVALIDATE = 300;
+
+/**
+ * One coarse tag rather than per-brand or per-product ones.
+ *
+ * `unstable_cache` fixes its tags when the wrapper is created, so per-brand
+ * tags would mean a wrapper per brand and a memo to hold them. With a catalog
+ * this size the finer granularity buys nothing measurable and costs a moving
+ * part, so an admin edit expires the catalog and the next request refills it.
+ */
+export const CATALOG_TAG = "catalog";
 
 /* -------------------------------------------------------------------------- */
 /*  Products                                                                    */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Future:
- *   supabase.from("products").select("*")
- *     .eq("brand", brand).eq("is_active", true)
- *     .order(…).limit(…)
- */
-export async function getProducts(
-  brand: Brand,
-  opts: ProductQuery = {},
-): Promise<Product[]> {
-  let result = products.filter((product) => product.brand === brand);
+async function fetchProducts(brand: Brand, opts: ProductQuery): Promise<Product[]> {
+  let query = createPublicClient()
+    .from("products")
+    .select("*")
+    .eq("brand", brand)
+    // Belt and braces: RLS already hides inactive rows from anon, but stating
+    // it here means the query is still correct if it is ever run as staff.
+    .eq("is_active", true);
 
   if (opts.category) {
-    result = result.filter((product) => product.categorySlug === opts.category);
+    query = query.eq("category_slug", opts.category);
   }
 
   if (opts.search) {
-    const needle = opts.search.toLowerCase();
-    result = result.filter(
-      (product) =>
-        product.name.toLowerCase().includes(needle) ||
-        product.tagline.toLowerCase().includes(needle),
-    );
+    // PostgREST treats `,` and `)` as syntax inside or(), so a comma in the
+    // needle would corrupt the filter rather than just failing to match.
+    const needle = opts.search.replace(/[,()\\]/g, " ").trim();
+    if (needle) {
+      query = query.or(`name.ilike.%${needle}%,tagline.ilike.%${needle}%`);
+    }
   }
 
   switch (opts.sort) {
     case "price-asc":
-      result = [...result].sort((a, b) => a.price - b.price);
+      query = query.order("price", { ascending: true });
       break;
     case "price-desc":
-      result = [...result].sort((a, b) => b.price - a.price);
+      query = query.order("price", { ascending: false });
       break;
     case "newest":
-      // Newest-first is the fixture order reversed until there is a created_at.
-      result = [...result].reverse();
+      // Was an array reverse against fixture order; the seed backfilled
+      // created_at in that same order, so nothing visibly changed.
+      query = query.order("created_at", { ascending: false });
       break;
     default:
-      // "featured" — out-of-stock items sink, everything else keeps curated order.
-      result = [...result].sort((a, b) => Number(b.inStock) - Number(a.inStock));
+      // "featured" — out-of-stock items sink, everything else keeps curated
+      // order. `position` is what carries that curation now.
+      query = query
+        .order("in_stock", { ascending: false })
+        .order("position", { ascending: true });
   }
 
-  return opts.limit ? result.slice(0, opts.limit) : result;
+  // A stable final key, so equal sort values never shuffle between requests.
+  query = query.order("id", { ascending: true });
+
+  if (opts.limit) {
+    query = query.limit(opts.limit);
+  }
+
+  const { data, error } = await query;
+
+  if (error) throw error;
+
+  return data.map(toProduct);
 }
 
-/** Future: `….select("*").eq("brand", brand).eq("slug", slug).maybeSingle()` */
-export async function getProductBySlug(
+const fetchProductsCached = unstable_cache(
+  fetchProducts,
+  ["catalog", "products"],
+  { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE },
+);
+
+export async function getProducts(
   brand: Brand,
-  slug: string,
-): Promise<Product | null> {
-  return products.find((p) => p.brand === brand && p.slug === slug) ?? null;
+  opts: ProductQuery = {},
+): Promise<Product[]> {
+  // Search terms are user input, and every distinct one would mint a cache
+  // entry that nothing ever evicts. Search goes straight to Postgres.
+  return opts.search
+    ? fetchProducts(brand, opts)
+    : fetchProductsCached(brand, opts);
 }
+
+async function fetchProductBySlug(brand: Brand, slug: string): Promise<Product | null> {
+  const { data, error } = await createPublicClient()
+    .from("products")
+    .select("*")
+    .eq("brand", brand)
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data ? toProduct(data) : null;
+}
+
+export const getProductBySlug = unstable_cache(
+  fetchProductBySlug,
+  ["catalog", "product"],
+  { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE },
+);
 
 /**
  * Related items for a product page — same category first, topped up from the
  * rest of the brand so the rail is never half empty.
+ *
+ * Two queries rather than one: "same category first, then anything else" is
+ * not an ordering PostgREST can express, and faking it with a computed column
+ * would put ranking logic in the schema for the sake of one rail.
  */
+async function fetchRelatedProducts(
+  brand: Brand,
+  productId: string,
+  categorySlug: string,
+  limit: number,
+): Promise<Product[]> {
+  const supabase = createPublicClient();
+
+  const sameCategory = await supabase
+    .from("products")
+    .select("*")
+    .eq("brand", brand)
+    .eq("is_active", true)
+    .eq("category_slug", categorySlug)
+    .neq("id", productId)
+    .order("position", { ascending: true })
+    .limit(limit);
+
+  if (sameCategory.error) throw sameCategory.error;
+
+  const rows = sameCategory.data;
+
+  if (rows.length >= limit) {
+    return rows.map(toProduct);
+  }
+
+  const topUp = await supabase
+    .from("products")
+    .select("*")
+    .eq("brand", brand)
+    .eq("is_active", true)
+    .neq("category_slug", categorySlug)
+    .neq("id", productId)
+    .order("position", { ascending: true })
+    .limit(limit - rows.length);
+
+  if (topUp.error) throw topUp.error;
+
+  return [...rows, ...topUp.data].map(toProduct);
+}
+
+const fetchRelatedProductsCached = unstable_cache(
+  fetchRelatedProducts,
+  ["catalog", "related"],
+  { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE },
+);
+
 export async function getRelatedProducts(
   product: Product,
   limit = 4,
 ): Promise<Product[]> {
-  const pool = products.filter((p) => p.brand === product.brand && p.id !== product.id);
-  const sameCategory = pool.filter((p) => p.categorySlug === product.categorySlug);
-  const rest = pool.filter((p) => p.categorySlug !== product.categorySlug);
-
-  return [...sameCategory, ...rest].slice(0, limit);
+  return fetchRelatedProductsCached(
+    product.brand,
+    product.id,
+    product.categorySlug,
+    limit,
+  );
 }
 
 /** Every product slug for a brand — feeds `generateStaticParams` and the sitemap. */
-export async function getProductSlugs(brand: Brand): Promise<string[]> {
-  return products.filter((p) => p.brand === brand).map((p) => p.slug);
+async function fetchProductSlugs(brand: Brand): Promise<string[]> {
+  const { data, error } = await createPublicClient()
+    .from("products")
+    .select("slug")
+    .eq("brand", brand)
+    .eq("is_active", true)
+    .order("position", { ascending: true });
+
+  if (error) throw error;
+
+  return data.map((row) => row.slug);
 }
+
+export const getProductSlugs = unstable_cache(
+  fetchProductSlugs,
+  ["catalog", "slugs"],
+  { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE },
+);
 
 /* -------------------------------------------------------------------------- */
 /*  Categories                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** Future: `…from("product_categories").select("*").eq("brand", brand)` */
-export async function getCategories(brand: Brand): Promise<ProductCategory[]> {
-  return categories.filter((category) => category.brand === brand);
+async function fetchCategories(brand: Brand): Promise<ProductCategory[]> {
+  const { data, error } = await createPublicClient()
+    .from("product_categories")
+    .select("*")
+    .eq("brand", brand)
+    .order("position", { ascending: true });
+
+  if (error) throw error;
+
+  return data.map(toCategory);
 }
+
+export const getCategories = unstable_cache(
+  fetchCategories,
+  ["catalog", "categories"],
+  { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE },
+);
 
 export async function getCategoryBySlug(
   brand: Brand,
   slug: string,
 ): Promise<ProductCategory | null> {
-  return categories.find((c) => c.brand === brand && c.slug === slug) ?? null;
+  const categories = await getCategories(brand);
+  return categories.find((category) => category.slug === slug) ?? null;
 }
 
-/** Category slugs with a live count, for collection nav and filter chips. */
-export async function getCategoriesWithCounts(
+/**
+ * Category slugs with a live count, for collection nav and filter chips.
+ *
+ * One query with an embedded aggregate, not a query per category — the filter
+ * bar is above the fold on three collection pages and used to be N+1.
+ */
+async function fetchCategoriesWithCounts(
   brand: Brand,
 ): Promise<(ProductCategory & { count: number })[]> {
-  const brandCategories = await getCategories(brand);
+  const { data, error } = await createPublicClient()
+    .from("product_categories")
+    .select("*, products(count)")
+    .eq("brand", brand)
+    // Filters an embedded resource, so archived products do not inflate the
+    // chip counts against a grid that will not show them.
+    .eq("products.is_active", true)
+    .order("position", { ascending: true });
 
-  return brandCategories.map((category) => ({
-    ...category,
-    count: products.filter((p) => p.brand === brand && p.categorySlug === category.slug)
-      .length,
-  }));
+  if (error) throw error;
+
+  return data.map((row) => {
+    const { products, ...category } = row;
+    return {
+      ...toCategory(category),
+      count: products[0]?.count ?? 0,
+    };
+  });
 }
+
+export const getCategoriesWithCounts = unstable_cache(
+  fetchCategoriesWithCounts,
+  ["catalog", "category-counts"],
+  { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE },
+);
 
 /* -------------------------------------------------------------------------- */
 /*  Salon services — priced, but booked rather than bought                      */
 /* -------------------------------------------------------------------------- */
 
-/** Future: `…from("service_categories").select("*, services(*)").order("position")` */
-export async function getServiceCategories(): Promise<ServiceCategory[]> {
-  return serviceCategories;
+async function fetchServiceCategories(): Promise<ServiceCategory[]> {
+  const { data, error } = await createPublicClient()
+    .from("service_categories")
+    .select("*, services(*)")
+    .eq("is_active", true)
+    .eq("services.is_active", true)
+    .order("position", { ascending: true })
+    // The menu's order within a category is curation, not alphabetical, so the
+    // embedded rows need their own ordering too.
+    .order("position", { ascending: true, referencedTable: "services" });
+
+  if (error) throw error;
+
+  return data.map((row) => ({
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    icon: row.icon as ServiceCategory["icon"],
+    services: row.services.map(toService),
+  }));
 }
+
+export const getServiceCategories = unstable_cache(
+  fetchServiceCategories,
+  ["content", "service-categories"],
+  { tags: [CATALOG_TAG], revalidate: CATALOG_REVALIDATE },
+);
 
 /** Flat list for the booking form's service picker. */
 export async function getServiceOptions(): Promise<
   { id: string; name: string; category: string }[]
 > {
-  return serviceCategories.flatMap((category) =>
+  const categories = await getServiceCategories();
+
+  return categories.flatMap((category) =>
     category.services.map((service) => ({
       id: service.id,
       name: service.name,
@@ -152,7 +329,9 @@ export async function getServiceOptions(): Promise<
 }
 
 export async function getServiceById(id: string) {
-  for (const category of serviceCategories) {
+  const categories = await getServiceCategories();
+
+  for (const category of categories) {
     const service = category.services.find((s) => s.id === id);
     if (service) return { ...service, category: category.name };
   }

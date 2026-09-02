@@ -18,21 +18,32 @@ One Next.js app, three storefronts, one component layer.
 
 ```bash
 bun install
-bun run dev          # http://localhost:3000
-bun run verify       # typecheck -> lint -> build
-bun run typecheck
-bun run lint
+supabase start       # local Postgres/Auth/Storage — see SUPABASE.md for ports
+bun run db:reset     # migrations -> seed -> recreate the local admin
+bun run dev          # http://localhost:3000, portal at /admin
+
+bun run verify       # typecheck -> lint -> unit tests -> build
+bun run test         # vitest, pure logic only
+bun run test:e2e     # Playwright + axe, against a real build and real RLS
+bun run db:types     # regenerate src/types/database.types.ts
 ```
 
 ## Status
 
-**Phase 1 (done): the entire frontend, on fixtures.** No backend. Placing an
-order or sending a booking request validates, returns a reference and logs —
-see `SUPABASE.md` for exactly what replaces that and where.
+**Phase 1: the frontend. Phase 2: the backend. Both done.**
+
+Supabase provides Postgres, Storage, Auth and email. `/admin` is the portal the
+salon manages products, orders, bookings, messages, the service menu, the crew
+and the FAQ from. `SUPABASE.md` describes the whole of it — read that before
+touching anything under `src/features/` or `supabase/`.
+
+Local development needs `supabase start` (the stack runs on a shifted port
+range, `54331`+) and `bun run db:reset` to migrate, seed and recreate the local
+admin login.
 
 There is no payment gateway and there will not be one. Ordering emails the
 salon, who arranges eSewa, Khalti, bank transfer or cash. The UI says so in
-three places; keep it saying so.
+three places and the confirmation email says it again; keep it saying so.
 
 ## Four sources of truth
 
@@ -41,7 +52,7 @@ three places; keep it saying so.
 | Design tokens | `src/app/globals.css` | Re-skin any storefront by editing its block alone |
 | Copy | `src/content/{salon,blingg,kids}.ts` | No user-facing string belongs in a component |
 | Brand / NAP / URLs | `src/config/site.ts`, `src/config/nav.ts` | One place the address and phone appear |
-| Catalog | `src/data/*.ts` behind `src/features/*/queries.ts` | Components never import `src/data` directly |
+| Catalog | Postgres, behind `src/features/*/queries.ts` | Components never query Supabase directly |
 
 ## Tri-brand theming — how it works
 
@@ -90,8 +101,30 @@ hydration mismatch for any returning customer.
 - Tailwind will not parse a decimal in an aspect ratio. `aspect-3/3.8` silently
   collapses the element; use integer ratios.
 - A server component may reference individual client components but **not an
-  array of them** — an exported array crosses the boundary as `undefined`.
-  Assemble icon maps locally (see `sections/salon/pillars.tsx`).
+  array exported from a `"use client"` module** — it crosses the boundary as
+  `undefined`, and the page dies at render with a `.some is not a function`.
+  This bit once already: the admin status vocabularies had to move out to
+  `src/features/admin/statuses.ts`, which carries no directive, so both sides
+  can import them. Assemble icon maps locally (see `sections/salon/pillars.tsx`).
+- `middleware.ts` is deprecated in Next 16 — the convention is `proxy.ts`
+  exporting `proxy()`. Its matcher is scoped to `/admin` on purpose: running it
+  over a storefront would add a cookie read to every catalog page and force the
+  lot dynamic.
+- `next/image` rejects any `quality` not listed in `images.qualities`. `Photo`
+  asks for 78, so `next.config.ts` must list it — without that entry **every
+  image on the site 400s**.
+- `revalidateTag`'s single-argument form is deprecated, and its `"max"` profile
+  is stale-while-revalidate. Admin writes use `updateTag` so an edit is visible
+  on the next load rather than the one after.
+- **A hosted Supabase project grants `anon` full DML on every new table in
+  `public`; the local stack does not.** So RLS can be the only thing protecting
+  customer data in production while the schema looks locked down locally. Any
+  migration that creates a table must also revoke those grants — see
+  `20260901000900_lock_down_grants.sql` — and `bun run audit:grants` is what
+  catches it when you forget. Run it against production, not just local.
+- `supabase db query` talks to the **local** database unless you pass
+  `--linked`, even when a project is linked. It is very easy to audit your
+  laptop and conclude production is fine.
 - `dark:` is rebound to mean "inside Blingg", not the OS preference. Tailwind's
   default would leak dark styling into the two light storefronts.
 - Photography is curated Unsplash stock, not the salon's own. Paths follow

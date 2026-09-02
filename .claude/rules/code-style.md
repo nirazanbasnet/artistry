@@ -12,7 +12,8 @@ src/
     seo/       JSON-LD emitter
   content/     ALL user-facing copy
   config/      site-level constants (brand, urls, anchor ids)
-  lib/         utils, motion vocabulary, schema builders
+  features/    queries (reads) and actions (writes), per domain
+  lib/         utils, motion vocabulary, schema builders, supabase clients
 ```
 
 ## Rules
@@ -37,4 +38,5 @@ src/
 ## Checks
 
 `bun run verify` runs typecheck → lint → unit tests → build. Run it before
-claiming a change is done.
+claiming a change is done. The build reads the database, so `supabase start`
+and a populated `.env.local` are prerequisites — see `SUPABASE.md`.

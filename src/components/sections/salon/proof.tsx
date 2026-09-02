@@ -17,7 +17,6 @@ export function Proof() {
       <div className="container-page">
         <Reveal>
           <SectionHeading
-            eyebrow={proof.eyebrow}
             title={proof.title}
             accent={proof.titleAccent}
           />
