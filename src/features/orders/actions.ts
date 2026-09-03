@@ -1,7 +1,7 @@
 "use server";
 
 import { generateReference } from "@/lib/format";
-import { salonInbox, sendEmail } from "@/lib/email";
+import { salonInbox, sendEmail, summariseSends } from "@/lib/email";
 import { orderCustomerEmail, orderSalonEmail } from "@/lib/email-templates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { RATE_LIMITED_MESSAGE, withinRateLimit } from "@/lib/throttle";
@@ -129,22 +129,23 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult> {
       to: salonInbox(),
       subject: salon.subject,
       text: salon.text,
+      html: salon.html,
       // Replying in the salon's inbox reaches the customer, not us.
       replyTo: order.email,
     }),
-    sendEmail({ to: order.email, subject: customer.subject, text: customer.text }),
+    sendEmail({
+      to: order.email,
+      subject: customer.subject,
+      text: customer.text,
+      html: customer.html,
+    }),
   ]);
 
-  const failures = [toSalon, toCustomer]
-    .filter((result): result is { ok: false; error: string } => !result.ok)
-    .map((result) => result.error);
+  const outcome = summariseSends([toSalon, toCustomer]);
 
   await supabase
     .from("orders")
-    .update({
-      email_sent_at: failures.length === 0 ? new Date().toISOString() : null,
-      email_error: failures.length ? failures.join(" | ").slice(0, 1000) : null,
-    })
+    .update({ email_sent_at: outcome.sentAt, email_error: outcome.error })
     .eq("id", placed.order_id);
 
   // The order exists. A failed notification is the salon's problem to see in

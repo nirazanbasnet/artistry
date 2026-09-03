@@ -6,6 +6,7 @@ import {
   orderSalonEmail,
   type OrderEmailData,
 } from "@/lib/email-templates";
+import { summariseSends } from "@/lib/email";
 import { siteConfig } from "@/config/site";
 
 /**
@@ -106,5 +107,44 @@ describe("the salon's booking email", () => {
     expect(email.text).not.toContain("svc-");
     // And the date reads as a date, not an ISO string.
     expect(email.text).toContain("Sat, 12 Sept 2026");
+  });
+});
+
+describe("summariseSends", () => {
+  it("records a real send", () => {
+    const { sentAt, error } = summariseSends([{ ok: true }, { ok: true }]);
+
+    expect(sentAt).not.toBeNull();
+    expect(error).toBeNull();
+  });
+
+  it("does not claim a skipped send went out", () => {
+    // The failure this prevents: a deployment with no API key looked, from the
+    // admin inbox, exactly like one that was emailing customers correctly.
+    const { sentAt, error } = summariseSends([
+      { ok: true, skipped: true },
+      { ok: true, skipped: true },
+    ]);
+
+    expect(sentAt).toBeNull();
+    expect(error).toMatch(/RESEND_API_KEY/);
+  });
+
+  it("reports every failure and marks nothing as sent", () => {
+    const { sentAt, error } = summariseSends([
+      { ok: false, error: "422 bad from" },
+      { ok: false, error: "403 recipient not allowed" },
+    ]);
+
+    expect(sentAt).toBeNull();
+    expect(error).toContain("422 bad from");
+    expect(error).toContain("403 recipient not allowed");
+  });
+
+  it("treats a partial failure as a failure", () => {
+    const { sentAt, error } = summariseSends([{ ok: true }, { ok: false, error: "boom" }]);
+
+    expect(sentAt).toBeNull();
+    expect(error).toBe("boom");
   });
 });

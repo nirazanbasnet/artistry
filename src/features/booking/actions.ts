@@ -2,7 +2,7 @@
 
 import { getServiceById } from "@/features/catalog/queries";
 import { generateReference } from "@/lib/format";
-import { salonInbox, sendEmail } from "@/lib/email";
+import { salonInbox, sendEmail, summariseSends, type SendResult } from "@/lib/email";
 import {
   bookingCustomerEmail,
   bookingSalonEmail,
@@ -31,14 +31,13 @@ import {
 async function recordEmailOutcome(
   table: "booking_requests" | "contact_messages",
   id: string,
-  errors: string[],
+  results: SendResult[],
 ) {
+  const outcome = summariseSends(results);
+
   await createAdminClient()
     .from(table)
-    .update({
-      email_sent_at: errors.length === 0 ? new Date().toISOString() : null,
-      email_error: errors.length ? errors.join(" | ").slice(0, 1000) : null,
-    })
+    .update({ email_sent_at: outcome.sentAt, email_error: outcome.error })
     .eq("id", id);
 }
 
@@ -112,6 +111,7 @@ export async function submitBookingRequest(input: BookingInput): Promise<ActionR
       to: salonInbox(),
       subject: salon.subject,
       text: salon.text,
+      html: salon.html,
       ...(booking.email ? { replyTo: booking.email } : {}),
     }),
     // Only if they gave us one — email is optional on this form.
@@ -123,17 +123,14 @@ export async function submitBookingRequest(input: BookingInput): Promise<ActionR
               to: booking.email,
               subject: customer.subject,
               text: customer.text,
+              html: customer.html,
             });
           })(),
         ]
       : []),
   ]);
 
-  await recordEmailOutcome(
-    "booking_requests",
-    data.id,
-    results.filter((result) => !result.ok).map((result) => (result as { error: string }).error),
-  );
+  await recordEmailOutcome("booking_requests", data.id, results);
 
   return {
     ok: true,
@@ -190,14 +187,11 @@ export async function submitContactMessage(input: ContactInput): Promise<ActionR
     to: salonInbox(),
     subject: salon.subject,
     text: salon.text,
+    html: salon.html,
     replyTo: contact.email,
   });
 
-  await recordEmailOutcome(
-    "contact_messages",
-    data.id,
-    result.ok ? [] : [result.error],
-  );
+  await recordEmailOutcome("contact_messages", data.id, [result]);
 
   return { ok: true, reference, message: "Message sent. We reply the same day." };
 }

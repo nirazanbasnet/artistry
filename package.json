@@ -17,7 +17,8 @@
     "seed:content": "bun run scripts/seed-content.ts",
     "test": "vitest run",
     "audit:grants": "bun run scripts/audit-grants.ts",
-    "test:email": "bun run scripts/test-email.ts"
+    "test:email": "bun run scripts/test-email.ts",
+    "email:preview": "bun run scripts/preview-emails.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.7.1",

@@ -18,17 +18,52 @@ export type SendResult =
   | { ok: true; skipped?: boolean }
   | { ok: false; error: string };
 
+/**
+ * Read a configuration value, tolerating the way dashboards get filled in.
+ *
+ * `.env` files quote their values, so `EMAIL_FROM="Artistry <x@y.z>"` is
+ * copied complete with quotes into a Vercel field, which stores them as part
+ * of the value. Resend then rejects every message with a 422 on the `from`
+ * field and no mail goes out at all. That happened, in production, to a real
+ * booking.
+ *
+ * Nothing here is ever legitimately quoted, so the quotes are stripped and the
+ * variable is named in a warning: it keeps working, and it says what to fix.
+ */
+function readEnv(name: string): string | undefined {
+  const raw = process.env[name]?.trim();
+  if (!raw) return undefined;
+
+  const unquoted = raw.replace(/^(['"])([\s\S]*)\1$/, "$2").trim();
+
+  if (unquoted !== raw) {
+    console.warn(
+      `[artistry:email] ${name} was wrapped in quotes and they have been stripped. Remove them where it is configured: the value is used verbatim.`,
+    );
+  }
+
+  return unquoted || undefined;
+}
+
 export type Email = {
   to: string | string[];
   subject: string;
+  /**
+   * The plain-text alternative, always sent alongside the HTML.
+   *
+   * Not a fallback nobody sees: it is what a watch, a screen reader and a
+   * filtered preview render, and a message with no text part scores worse with
+   * spam filters.
+   */
   text: string;
+  html?: string;
   /** So hitting reply in the salon's inbox reaches the customer. */
   replyTo?: string;
 };
 
 /** Where the salon reads its mail. */
 export function salonInbox(): string {
-  return process.env.ORDER_NOTIFICATION_EMAIL ?? siteConfig.email;
+  return readEnv("ORDER_NOTIFICATION_EMAIL") ?? siteConfig.email;
 }
 
 function sender(): string {
@@ -40,7 +75,7 @@ function sender(): string {
    * to a real customer is rejected. Replace both with a verified domain when
    * there is one.
    */
-  return process.env.EMAIL_FROM ?? `${siteConfig.name} <onboarding@resend.dev>`;
+  return readEnv("EMAIL_FROM") ?? `${siteConfig.name} <onboarding@resend.dev>`;
 }
 
 /**
@@ -58,8 +93,7 @@ function sender(): string {
  * Unset it the moment a domain is verified; nothing else has to change.
  */
 function redirectTo(): string | null {
-  const value = process.env.EMAIL_REDIRECT_TO?.trim();
-  return value ? value : null;
+  return readEnv("EMAIL_REDIRECT_TO") ?? null;
 }
 
 /**
@@ -71,11 +105,11 @@ function redirectTo(): string | null {
  * real environment, which is the only place it should ever be set.
  */
 function endpoint(): string {
-  return `${process.env.RESEND_BASE_URL ?? "https://api.resend.com"}/emails`;
+  return `${readEnv("RESEND_BASE_URL") ?? "https://api.resend.com"}/emails`;
 }
 
 export async function sendEmail(email: Email): Promise<SendResult> {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = readEnv("RESEND_API_KEY");
 
   if (!apiKey) {
     // Local development and CI run without a key. Logging the whole body keeps
@@ -92,9 +126,17 @@ export async function sendEmail(email: Email): Promise<SendResult> {
   // Say who it was for, in the subject and in the body. A redirected message
   // that looks like the real thing is worse than one that fails.
   const subject = override ? `[to: ${intended.join(", ")}] ${email.subject}` : email.subject;
-  const text = override
-    ? `[Redirected. This was addressed to ${intended.join(", ")} and was sent here because no sending domain is verified yet.]\n\n${email.text}`
-    : email.text;
+  const notice = `Redirected. This was addressed to ${intended.join(", ")} and was sent here because no sending domain is verified yet.`;
+
+  const text = override ? `[${notice}]\n\n${email.text}` : email.text;
+
+  const html =
+    override && email.html
+      ? email.html.replace(
+          /<body([^>]*)>/i,
+          `<body$1><div style="background:#fff4d6;border-bottom:1px solid #e6d3a3;padding:10px 16px;font:13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#5c4813;">${notice}</div>`,
+        )
+      : email.html;
 
   try {
     const response = await fetch(endpoint(), {
@@ -108,6 +150,7 @@ export async function sendEmail(email: Email): Promise<SendResult> {
         to: override ? [override] : intended,
         subject,
         text,
+        ...(html ? { html } : {}),
         ...(email.replyTo ? { reply_to: email.replyTo } : {}),
       }),
     });
@@ -124,4 +167,35 @@ export async function sendEmail(email: Email): Promise<SendResult> {
       error: error instanceof Error ? error.message : "Unknown transport error",
     };
   }
+}
+
+/**
+ * Turn a batch of send results into what belongs on the row.
+ *
+ * The distinction that matters is between *sent*, *failed*, and *never
+ * attempted*. Treating a skipped send as a success stamped `email_sent_at` on
+ * orders that were never emailed at all, so a production deployment missing
+ * its API key would have looked, from the admin inbox, exactly like one that
+ * was working.
+ */
+export function summariseSends(results: SendResult[]): {
+  sentAt: string | null;
+  error: string | null;
+} {
+  const errors = results
+    .filter((result): result is { ok: false; error: string } => !result.ok)
+    .map((result) => result.error);
+
+  if (errors.length) {
+    return { sentAt: null, error: errors.join(" | ").slice(0, 1000) };
+  }
+
+  if (results.length > 0 && results.every((result) => result.ok && result.skipped)) {
+    return {
+      sentAt: null,
+      error: "Not sent: RESEND_API_KEY is not configured for this environment.",
+    };
+  }
+
+  return { sentAt: new Date().toISOString(), error: null };
 }
