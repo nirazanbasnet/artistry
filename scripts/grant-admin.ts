@@ -4,8 +4,9 @@
  *
  * This is the whole "add a staff member" runbook:
  *
- *   bun run grant-admin someone@artistrysalon.com.np           # existing user
- *   bun run grant-admin someone@artistrysalon.com.np 'password' # create + grant
+ *   bun run grant-admin someone@example.com             # grant an existing user
+ *   bun run grant-admin someone@example.com 'password'  # create, or rotate the
+ *                                                       # password if they exist
  *
  * Revoking is a DELETE from `admin_users`; the login survives, the access does
  * not, which is what you want when someone leaves.
@@ -56,6 +57,14 @@ async function findUserByEmail(address: string) {
 async function main() {
   const address = email.toLowerCase();
   let user = await findUserByEmail(address);
+
+  if (user && password) {
+    // Rotating an existing admin's password, which is the other half of the
+    // runbook: without this the only way to change one was the dashboard.
+    const { error } = await supabase.auth.admin.updateUserById(user.id, { password });
+    if (error) throw error;
+    console.log(`updated the password for ${address}`);
+  }
 
   if (!user) {
     if (!password) {
